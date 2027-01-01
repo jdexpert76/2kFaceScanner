@@ -135,29 +135,66 @@ dialog.full{height:100dvh;max-height:100dvh;border-radius:0;border-top:0;max-wid
 .step h3{font-family:var(--cond);font-size:20px;margin:0 0 8px}
 .code{font:500 17px/1.5 ui-monospace,"Roboto Mono",monospace;background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-wrap:anywhere;letter-spacing:.04em;user-select:all}
 textarea.t{width:100%;background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:12px 14px;color:var(--ink);font:500 17px/1.5 ui-monospace,"Roboto Mono",monospace;letter-spacing:.04em;min-height:84px;resize:vertical;text-transform:uppercase}
-.tile{position:relative}
-.new{position:absolute;left:6px;top:6px;background:var(--ball);color:var(--deep);font-size:12px;font-weight:700;border-radius:3px;padding:1px 6px}
+h1{border-bottom:1px solid #33363D;max-width:none}
+ol.heads{list-style:none;margin:0;padding:0}
+.head{background:var(--panel);border:1px solid #33363D;border-radius:6px;overflow:hidden;margin-bottom:12px}
+.head .pic{display:block;width:100%;border:0;padding:0;background:var(--deep)}
+.head .pic img{display:block;width:100%;aspect-ratio:4/1;object-fit:cover}
+.head .in{padding:12px 14px}
+.head .top label{margin:0}
+.head .acts{margin-top:12px}
+.head .state{margin-top:10px}
+.head .bar{margin-top:2px}
+.pair{display:flex;justify-content:space-between;gap:12px}
 .th img{opacity:1;transition:opacity .2s}
 .th img:not([src]){opacity:0}
+.old{display:flex;align-items:center;gap:4px 16px;flex-wrap:wrap;border-top:1px solid #33363D;padding:10px 0}
+.old b{flex:1;min-width:130px;font-weight:500;overflow-wrap:anywhere}
+.studio header{padding:10px 16px}
+.stage3{min-height:200px}
+.over{position:absolute;left:12px;right:12px;top:10px;display:flex;gap:6px;max-width:480px;margin:0 auto}
+.over button{flex:1;background:rgba(36,37,41,.82);border:1px solid var(--line);border-radius:4px;padding:9px 2px;font-size:14px;line-height:1.15;min-width:0}
+.over button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--deep);font-weight:700}
+.stage3 p.say{left:50%;right:auto;bottom:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);font-size:14px;border-radius:4px;padding:5px 12px;background:rgba(20,21,24,.72)}
+.stage3 p.say.on{background:var(--deep);color:var(--ink)}
+.tools{background:var(--deep);border-top:1px solid #33363D}
+.tools>div{max-width:760px;margin:0 auto}
+.parts{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px}
+.parts::-webkit-scrollbar{display:none}
+.parts button{flex:1 0 auto;position:relative;background:none;border:0;border-bottom:3px solid transparent;padding:11px 8px 8px;font-family:var(--cond);font-weight:700;font-size:16px;color:var(--soft)}
+.parts button[aria-selected=true]{color:var(--ink);border-color:var(--ball)}
+.parts button.set::after{content:"";display:inline-block;width:7px;height:7px;margin:0 -9px 0 2px;vertical-align:10px;border-radius:50%;background:var(--ball)}
+.strip{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:78px;grid-template-rows:78px;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:10px 16px 12px;justify-content:start;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip .tile{position:relative;margin:0}
+.strip .th{width:78px;height:78px;margin:0;text-align:center}
+.new{position:absolute;left:5px;top:5px;background:var(--ball);color:var(--deep);font-size:11px;font-weight:700;border-radius:3px;padding:1px 5px}
+@media (min-height:720px){.strip{grid-template-rows:78px 78px} #tray{min-height:186px}}
+@media (min-width:600px) and (max-height:520px){.sheet.studio{display:grid;grid-template-columns:1fr 372px;grid-template-rows:auto 1fr auto}.studio .stage3{grid-column:1;grid-row:1/4}.studio header,.studio .tools,.studio .foot{grid-column:2}.studio .tools{overflow:auto}.strip{grid-template-rows:78px 78px}}
+.sliders{padding:10px 16px}
+.sliders label{display:grid;grid-template-columns:92px 1fr 40px;gap:12px;align-items:center;font-size:15px;min-height:44px}
+.sliders input{width:100%;accent-color:var(--ball);height:28px;margin:0}
+.sliders output{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.making{display:flex;flex-direction:column;min-height:53px;justify-content:center}
+.making .bar{margin:0 0 8px}
 </style>
 </head>
 <body>
 <h1 id="title"></h1>
-<nav id="nav" hidden><div role="tablist" id="tabs"></div></nav>
 <main id="main"></main>
-<footer id="foot" style="border-top-width:0"><div id="bottom" hidden><div id="dock" class="dock" role="button" tabindex="0" data-act="tab" data-id="done" aria-label="Show results" hidden></div><div id="run"></div></div></footer>
+<footer id="foot" style="border-top-width:0"><div id="bottom" hidden><div id="dock" class="dock" hidden></div><div id="run"></div></div></footer>
 <dialog id="dlg"></dialog>
 <div id="toast" class="toast" role="status" popover="manual" hidden></div>
 <script>
 'use strict';
 const CFG={"title": "2kFaceScanner", "contact": "https://m.me/jeremydiaz.linda.9", "owner": "BMGLhTeoklCVGiQ3Ry6fDXwpX8KHM30GnNanU560OPoIZViklz/tGMdYr5bv2qaZ30GN1MZKroYP56sQf7SfJB0=", "py": "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"};
 const $=(q,e=document)=>e.querySelector(q), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MOST=10, PARTS=['hair','beard','goatee','moustache'], NAME={hair:'Hair',beard:'Beard',goatee:'Goatee',moustache:'Moustache'}, DEBUG=location.hash==='#details';
+const MOST=10, PARTS=['hair','beard','goatee','moustache'], NAME={hair:'Hair',beard:'Beard',goatee:'Goatee',moustache:'Moustache'}, FACE=PARTS.slice(1), DEBUG=location.hash==='#details';
 let tt; function toast(t){const e=$('#toast'); e.textContent=t; e.hidden=false; if(e.showPopover){try{e.hidePopover()}catch(x){} try{e.showPopover()}catch(x){}} clearTimeout(tt); tt=setTimeout(()=>{e.hidden=true; try{e.hidePopover()}catch(x){}},4200)}
 const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'}), stem=n=>n.replace(/\.[^.]+$/,''), uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
 
 /* ---------- what stays on this device ---------- */
-let DB; const open_=()=>new Promise((ok,no)=>{const r=indexedDB.open('cyberface-maker',1); r.onupgradeneeded=()=>['kv','photo','out'].forEach(n=>r.result.createObjectStore(n)); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error)});
+let DB; const open_=()=>new Promise((ok,no)=>{const r=indexedDB.open('cyberface-maker',2); r.onupgradeneeded=()=>['kv','photo','out','head'].forEach(n=>r.result.objectStoreNames.contains(n)||r.result.createObjectStore(n)); r.onblocked=()=>{$('#main').innerHTML='<div class="warn">This tool is also open in another tab. Close that tab to go on here.</div>'}; r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close(); ok(r.result)}; r.onerror=()=>no(r.error)});
 const db=(store,mode,f)=>new Promise((ok,no)=>{const t=DB.transaction(store,mode), r=f(t.objectStore(store)); t.oncomplete=()=>ok(r&&r.result); t.onerror=t.onabort=()=>no(t.error||r&&r.error)});
 const get=(s,k)=>db(s,'readonly',o=>o.get(k)), put=(s,k,v)=>db(s,'readwrite',o=>o.put(v,k)), del=(s,k)=>db(s,'readwrite',o=>o.delete(k));
 
@@ -199,96 +236,114 @@ const seeing=new IntersectionObserver(L=>L.forEach(e=>{if(!e.isIntersecting) ret
 const pics=()=>document.querySelectorAll('img[data-pic]:not([src])').forEach(i=>seeing.observe(i));
 const item=id=>IX&&IX.items.find(x=>x.id===id);
 
-/* ---------- players ---------- */
-let S={tab:'make',rows:[],opts:{hair_light:'0.6',beard_light:'0.6'},open:false}, J=[], TIME={}, URLS={};
-const keep=()=>put('kv','ui',S).catch(()=>{}), keepJobs=()=>put('kv','jobs',J).catch(()=>{});
+/* ---------- players: a photo, the head that was scanned from it, and the hair chosen for it ---------- */
+const LIGHT={hair_light:.6,beard_light:.6,skin_light:1};
+let S={rows:[],opts:{head:'',eyes:''},open:false,band:true}, OLD=[], TIME={}, URLS={};
+const keep=()=>put('kv','ui',S).catch(()=>{}), live=r=>r.at==='wait'||r.at==='run';
+const lookOf=r=>JSON.stringify([PARTS.map(p=>r.pick[p]||0),r.pick.hair?r.light.hair_light:0,FACE.some(p=>r.pick[p]&&r.pick[p]!=='-')?r.light.beard_light:0,r.light.skin_light]), fileOf=r=>r.h+lookOf(r)+(S.opts.eyes||''), BARE=lookOf({pick:{},light:{...LIGHT}});
 function nameAll(){const used={}; S.rows.forEach(r=>{if(r.named) used[(r.name||'').toLowerCase()]=1}); S.rows.forEach((r,i)=>{if(r.named) return; let k='PNG_'+(i+1),n=i+1; while(used[k.toLowerCase()]) k='PNG_'+(++n); used[k.toLowerCase()]=1; r.name=k})}
 async function photos(list){
   let L=[...list].sort((a,b)=>natural(a.name,b.name)); const room=MOST-S.rows.length; if(!room) return toast('There are already '+MOST+' players. Remove one first.');
-  const left=Math.max(0,L.length-room); let bad=0; for(const f of L.slice(0,room)){try{const b=await createImageBitmap(f); b.close(); const id=uid(); await put('photo',id,new Blob([await f.arrayBuffer()],{type:f.type})); URLS[id]=URL.createObjectURL(f); S.rows.push({k:uid(),photo:id})}catch(e){bad++}}
-  nameAll(); keep(); draw(); if(bad) toast(bad+(bad>1?' files are not pictures this tool can read.':' file is not a picture this tool can read.')); else if(left) toast('Only '+MOST+' fit in one go. '+left+(left>1?' photos were':' photo was')+' left out.')}
+  const left=Math.max(0,L.length-room); let bad=0; for(const f of L.slice(0,room)){try{const b=await createImageBitmap(f); b.close(); const id=uid(); await put('photo',id,new Blob([await f.arrayBuffer()],{type:f.type})); URLS[id]=URL.createObjectURL(f); S.rows.push({k:uid(),photo:id,at:'new',pick:{},light:{...LIGHT}})}catch(e){if(e.name==='QuotaExceededError') return toast(FULL); bad++}}
+  nameAll(); keep(); draw(); if(bad) toast(bad+(bad>1?' files are not pictures this tool can read.':' file is not a picture this tool can read.')); else if(left) toast('Only '+MOST+' fit. '+left+(left>1?' photos were':' photo was')+' left out.')}
 async function urls(){for(const r of S.rows) if(!URLS[r.photo]){const b=await get('photo',r.photo); if(b) URLS[r.photo]=URL.createObjectURL(b)}}
-function forget(id){if(S.rows.some(r=>r.photo===id)||J.some(j=>live(j)&&j.photo===id)) return; del('photo',id).catch(()=>{}); if(URLS[id]){URL.revokeObjectURL(URLS[id]); delete URLS[id]}}
+function forget(id){if(!id||S.rows.some(r=>r.photo===id)) return; del('photo',id).catch(()=>{}); if(URLS[id]){URL.revokeObjectURL(URLS[id]); delete URLS[id]}}
+function gone_(r){S.rows=S.rows.filter(x=>x!==r); forget(r.photo); [':state',':model',':look'].forEach(k=>del('head',r.k+k).catch(()=>{})); del('out',r.k).catch(()=>{}); if(JOB&&JOB.r===r) halt()}
 
 /* ---------- the engine: Python in a worker of this browser ---------- */
 const WORKER=`let py=null; const line=s=>{s=String(s); postMessage({t:'line',s})};
 onmessage=async e=>{const m=e.data; try{
  if(m.t==='boot'){const {loadPyodide}=await import(m.py+'pyodide.mjs'); py=await loadPyodide({indexURL:m.py,stdout:line,stderr:line}); postMessage({t:'at',k:'libs'}); await py.loadPackage(['numpy','scipy','pillow'],{messageCallback:()=>{},errorCallback:line}); postMessage({t:'at',k:'core'});}
  if(m.t==='core'){py.FS.writeFile('/cf_core.zip',m.zip); m.zip=null; await py.runPythonAsync("import zipfile,os,sys\\nos.makedirs('/cf_app',exist_ok=True)\\nzipfile.ZipFile('/cf_core.zip').extractall('/cf_app')\\nos.remove('/cf_core.zip')\\nsys.path.insert(0,'/cf_app')\\nimport cf_driver"); postMessage({t:'ready'})}
- if(m.t==='job'){const F=py.FS; try{F.mkdir('/cf_in')}catch(x){} for(const [n,b] of m.files) F.writeFile('/cf_in/'+n,b); py.globals.set('CF_JOB',JSON.stringify(m.job)); const r=JSON.parse(await py.runPythonAsync('cf_driver.make(CF_JOB)')); for(const [n] of m.files){try{F.unlink('/cf_in/'+n)}catch(x){}}
-  let iff=null,model=null; if(r.ok){iff=F.readFile(r.iff); if(r.model) model=F.readFile(r.model)} let heap=0; try{heap=py._module.HEAP8.length}catch(x){} postMessage({t:'done',r,iff,model,heap},[iff&&iff.buffer,model&&model.buffer].filter(Boolean))}
+ if(m.t==='call'){const F=py.FS, no=p=>{try{F.unlink(p)}catch(x){}}; try{F.mkdir('/cf_in')}catch(x){} m.drop.forEach(n=>no('/cf_in/'+n)); for(const [n,b] of m.files) F.writeFile('/cf_in/'+n,b); py.globals.set('CF_JOB',JSON.stringify(m.job)); const r=JSON.parse(await py.runPythonAsync("cf_driver.call('"+m.fn+"',CF_JOB)")), got={}; ['photo','state'].forEach(n=>no('/cf_in/'+n));
+  if(r.ok) for(const k in r.give){got[k]=F.readFile(r.give[k]); no(r.give[k])} let heap=0; try{heap=py._module.HEAP8.length}catch(x){} postMessage({t:'done',r,got,heap},Object.values(got).map(b=>b.buffer))}
 }catch(x){postMessage({t:'dead',e:String(x&&x.message||x)})}};`;
-let W=null, WAIT=null, STATE='', HEAP=0, LINES=[];
-function kill(why){if(W) W.terminate(); W=null; STATE=''; const w=WAIT; WAIT=null; if(w) w.no(Error(why))}
-const ask=(msg,move,until)=>new Promise((ok,no)=>{WAIT={ok,no,until}; W.postMessage(msg,move||[])});
+let W=null, WAIT=null, STATE='', HEAP=0, LINES=[], ON=null, THERE=[];      // ON: the head, THERE: the hair files the worker still has
+function kill(why){if(W) W.terminate(); W=null; STATE=''; HEAP=0; ON=null; THERE=[]; const w=WAIT; WAIT=null; if(w) w.no(Error(why))}
+const ask=(msg,move)=>new Promise((ok,no)=>{if(!W) return no(Error('again')); WAIT={ok,no}; W.postMessage(msg,move||[])});
 function heard(e){const m=e.data; if(m.t==='line'){LINES.push(m.s); if(LINES.length>80) LINES.shift(); return stageOf(m.s)} if(m.t==='at') return m.k==='libs'?enter('libs'):WAIT&&WAIT.ok(); if(m.t==='dead') return kill(m.e); if(WAIT){const w=WAIT; WAIT=null; if(m.heap) HEAP=m.heap; w.ok(m)}}
+const warm=()=>!!W&&STATE==='ready';
 async function engine(){
-  if(W&&STATE==='ready') return; if(W) kill('again'); W=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})),{type:'module'}); W.onmessage=heard; W.onerror=e=>{e.preventDefault&&e.preventDefault(); kill(e.message||'The tools could not start.')};
+  if(warm()) return; if(W) kill('again'); W=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})),{type:'module'}); W.onmessage=heard; W.onerror=e=>{e.preventDefault&&e.preventDefault(); kill(e.message||'The tools could not start.')};
   enter('load'); const all=IX.core.reduce((s,x)=>s+x.s,0), got=IX.core.map(()=>0); NOW.part=0;
   const parts=Promise.all(IX.core.map((x,i)=>file(x.n,k=>{got[i]=k; if(NOW) NOW.part=Math.min(1,got.reduce((a,b)=>a+b,0)/all)}))); parts.catch(()=>{});
   await ask({t:'boot',py:CFG.py}); const zip=cat(...await parts); NOW.part=null; enter('start'); await ask({t:'core',zip},[zip.buffer]); STATE='ready'}
+async function python(fn,job,files,drop){const m=await ask({t:'call',fn,job,files,drop:drop||[]},files.map(f=>f[1].buffer)); if(m.r.ok) return m.got; const e=Error(m.r.error); e.detail=m.r.detail; e.memory=m.r.memory; throw e}
+async function withHair(fn,r,p,l,more){                       // a call about a scanned head with hair on it
+  const job={id:r.h,...more}, files=[], ids=[...new Set(PARTS.map(k=>p[k]).filter(v=>v&&v!=='-'))], path=id=>'/cf_in/'+id+'.zip';
+  if(ON!==r.h){const b=await get('head',r.k+':state'); if(!b) throw Error('This head is gone. Scan the photo again.'); files.push(['state',new Uint8Array(await b.arrayBuffer())]); job.state='/cf_in/state'}
+  for(const id of ids){const x=item(id); if(!x) throw Error('This hair is no longer offered. Choose another one.'); if(!THERE.includes(id)) files.push([id+'.zip',await file(x.f.n,k=>{if(NOW) NOW.part=k/x.f.s})])}
+  NOW.part=null; enter(fn==='dress'?'dress':'paint'); const old=THERE.filter(id=>!ids.includes(id)).slice(0,-8); THERE=THERE.filter(id=>!old.includes(id)&&!ids.includes(id)); for(const k in l) if(k!=='skin_light'||l[k]!==1) job[k]=l[k];
+  job.hair=p.hair?path(p.hair):null; job.parts=Object.fromEntries(FACE.map(k=>[k,p[k]&&p[k]!=='-'?path(p[k]):p[k]||null])); const g=python(fn,job,files,old.map(id=>id+'.zip')); g.then(()=>{ON=r.h; THERE.push(...ids)},()=>{ON=null}); return g}
 
 /* ---------- progress ---------- */
-const STAGE=[['load','Loading the tools',25],['libs','Loading the tools',25],['start','Starting the tools',10],['s1','Reading the photo',26],['s2','Shaping the head',34],['s3','Painting the face',18],['s4','Placing the hairline',4],['s5','Packing the head',2],['p1','Opening the 2K20 file',1],['p3','Matching the heads',2],['p4','Building the head',2],['p5','Eyes, mouth and lashes',1],['p6','Placing hair and facial hair',2],['p7','Writing the model',2],['p8','Writing the textures',6],['view','Preparing the 3D view',3]];
-let NOW=null; const live=j=>j.status==='waiting'||j.status==='running';
-const sec=(k,w)=>TIME[k]||w*(TIME.speed||6), boot=k=>k==='load'||k==='libs'||k==='start';
-function enter(k){if(!NOW||NOW.key===k||!STAGE.some(x=>x[0]===k)) return; const t=performance.now(); if(NOW.key) NOW.took[NOW.key]=(NOW.took[NOW.key]||0)+(t-NOW.since)/1000; NOW.key=k; NOW.since=t}
+const BOOT=[['load','Loading the tools',25],['libs','Loading the tools',25],['start','Starting the tools',10]];
+const PLAN={warm:[],scan:[['s1','Reading the photo',32],['s2','Shaping the head',44],['s3','Painting the face',32],['view','Preparing the 3D view',4]],dress:[['get','Loading the hair',1],['dress','Placing the hair',1.5]],
+  build:[['paint','Placing the hair',3],['p1','Opening the 2K20 file',1],['p3','Matching the heads',2],['p4','Building the head',2],['p5','Eyes, mouth and lashes',1],['p6','Placing hair and facial hair',2],['p7','Writing the model',2],['p8','Writing the textures',5]]};
+let NOW=null; const sec=(k,w)=>TIME[k]||w*(TIME.speed||6), plan=()=>[...(NOW.cold?BOOT:[]),...PLAN[NOW.kind]], begin=kind=>{NOW={kind,key:null,since:performance.now(),took:{},cold:!warm()}; LINES=[]};
+function enter(k){if(!NOW||NOW.key===k||k&&!plan().some(x=>x[0]===k)) return; const t=performance.now(); if(NOW.key) NOW.took[NOW.key]=(NOW.took[NOW.key]||0)+(t-NOW.since)/1000; NOW.key=k; NOW.since=t}
 function stageOf(s){let m; if(m=/^\[scan (\d)\/5\]/.exec(s)) enter('s'+m[1]); else if(m=/^\[(\d)\/8\]/.exec(s)) enter('p'+m[1]); else if(/^\[view\]/.test(s)) enter('view')}
-function progress(){if(!NOW) return [0,0]; const L=STAGE.filter(x=>NOW.cold||!boot(x[0])), k=L.findIndex(x=>x[0]===NOW.key), T=L.map(x=>sec(x[0],x[2])), all=T.reduce((a,b)=>a+b,0), t=(performance.now()-NOW.since)/1000; if(k<0) return [0,all]; let p=t/Math.max(T[k],.1); p=p<1?p*.9:.9+.09*(1-Math.exp(1-p)); if(NOW.key==='load'&&NOW.part!=null) p=Math.max(Math.min(p,NOW.part+.1),NOW.part*.9);
+function progress(){if(!NOW) return [0,0]; const L=plan(), k=L.findIndex(x=>x[0]===NOW.key), T=L.map(x=>sec(x[0],x[2])), all=T.reduce((a,b)=>a+b,0), t=(performance.now()-NOW.since)/1000; if(k<0) return [0,all]; let p=t/Math.max(T[k],.1); p=p<1?p*.9:.9+.09*(1-Math.exp(1-p)); if(NOW.key==='load'&&NOW.part!=null) p=Math.max(Math.min(p,NOW.part+.1),NOW.part*.9);
   return [Math.min(.99,(T.slice(0,k).reduce((a,b)=>a+b,0)+T[k]*p)/all),Math.max(1,T.slice(k+1).reduce((a,b)=>a+b,0)+Math.max(T[k]-t,T[k]*.1))]}
-function learn(){let a=0,b=0; for(const [k,,w] of STAGE) if(NOW.took[k]){TIME[k]=TIME[k]?.6*TIME[k]+.4*NOW.took[k]:NOW.took[k]; if(!boot(k)){a+=NOW.took[k]; b+=w}} if(b) TIME.speed=a/b; put('kv','time',TIME).catch(()=>{})}
-const one=()=>STAGE.filter(x=>!boot(x[0])).reduce((s,x)=>s+sec(x[0],x[2]),0);
+function learn(){enter(null); let a=0,b=0; for(const [k,,w] of plan()) if(NOW.took[k]&&k!=='get'){TIME[k]=TIME[k]?.6*TIME[k]+.4*NOW.took[k]:NOW.took[k]; if(k[0]==='s'&&k!=='start'){a+=NOW.took[k]; b+=w}} if(b) TIME.speed=a/b; put('kv','time',TIME).catch(()=>{})}
+const one=()=>PLAN.scan.reduce((s,x)=>s+sec(x[0],x[2]),0), stageName=()=>((NOW?plan():[]).find(x=>x[0]===NOW.key)||['','Starting'])[1];
 
-/* ---------- the work, one player after the other ---------- */
-let busy=false, AWAKE=null; async function awake(on){try{if(on&&!AWAKE&&navigator.wakeLock){AWAKE=await navigator.wakeLock.request('screen'); AWAKE.onrelease=()=>AWAKE=null} if(!on&&AWAKE){await AWAKE.release(); AWAKE=null}}catch(e){AWAKE=null}}
+/* ---------- the work, one thing after the other: hair for the open head first, then files, then scans ---------- */
+const FULL='This device has no space left. Remove players you no longer need, or free some storage.';
+let JOB=null, AWAKE=null; async function awake(on){try{if(on&&!AWAKE&&navigator.wakeLock){AWAKE=await navigator.wakeLock.request('screen'); AWAKE.onrelease=()=>AWAKE=null} if(!on&&AWAKE){const a=AWAKE; AWAKE=null; await a.release()}}catch(e){AWAKE=null}}
+function next(){let r; if(!IX) return null; if(D&&D.G&&lookOf(D.r)!==D.shown&&!D.cache.has(lookOf(D.r))) return {kind:'dress',r:D.r}; if(r=S.rows.find(r=>r.make)) return {kind:'build',r}; if(D) return warm()?null:{kind:'warm',r:D.r}; return (r=S.rows.find(r=>r.at==='wait'))?{kind:'scan',r}:null}
+function halt(){if(JOB){JOB.stop=true; kill('stop')}}
 async function work(){
-  if(busy) return; busy=true; awake(true); let j;
-  while(j=J.find(j=>j.status==='waiting')){
-    j.status='running'; j.tries=(j.tries||0)+1; j.error=null; const t0=Date.now(); NOW={key:null,since:performance.now(),took:{},cold:!(W&&STATE==='ready')}; LINES=[]; keepJobs(); draw();
-    try{
-      await engine(); enter('s1'); const ph=await get('photo',j.photo); if(!ph) throw Error('The photo is gone. Add it again.'); const files=[['photo',new Uint8Array(await ph.arrayBuffer())]], P={};
-      for(const k of PARTS) if(j.pick[k]){const x=item(j.pick[k]); if(!x) throw Error('This hair is no longer offered. Choose another one.'); const n=x.id+'.zip'; if(!files.some(f=>f[0]===n)) files.push([n,await file(x.f.n)]); P[k]='/cf_in/'+n}
-      const m=await ask({t:'job',files,job:{name:j.name,photo:'/cf_in/photo',base:'/cf_app/base.iff',hair:P.hair,parts:{beard:P.beard,goatee:P.goatee,moustache:P.moustache},bald:j.bald,shaved:j.shaved,small:!!j.small,opts:j.opts}},files.map(f=>f[1].buffer));
-      if(!m.r.ok){j.detail=m.r.detail; if(m.r.memory) throw Error('memory'); throw Error(m.r.error)}
-      enter('end'); NOW.took[NOW.key]=(NOW.took[NOW.key]||0)+(performance.now()-NOW.since)/1000; await put('out',j.id,{iff:new Blob([m.iff]),model:m.model?m.model.buffer:null}); j.size=m.iff.length; j.model=!!m.model; j.status='done'; learn(); if(m.model) j.thumb=await strip(m.model.buffer).catch(()=>null); if(HEAP>1.9e9) kill('big')
-    }catch(e){if(j.status==='stopped'){} else if(!/^[A-Z].*\.$/.test(e.message)||/^(RuntimeError|memory|big)/.test(e.message)){j.detail=(j.detail||'')+'\n'+e.message+'\n'+LINES.slice(-12).join('\n'); kill('again'); if(j.tries<2){j.status='waiting'; j.small=true} else{j.status='failed'; j.error=/memory|alloc|unreachable|grow/i.test(e.message)?'This device ran out of memory. Close other tabs and apps, then try again.':'The tools stopped on this device. Use the newest Chrome, close other tabs and try again.'}} else{j.status='failed'; j.error=e.message}}
-    j.spent=(Date.now()-t0)/1000; NOW=null; if(!live(j)) forget(j.photo); const old=J.filter(x=>x.status==='done'); for(const x of old.slice(0,Math.max(0,old.length-30))){J=J.filter(y=>y!==x); del('out',x.id).catch(()=>{})} keepJobs(); if(!dlg.open) draw(); else foot()}
-  busy=false; awake(false); foot()}
-async function strip(buf){const c=document.createElement('canvas'), v=viewer(c,buf,true); await v.ready; const o=document.createElement('canvas'); o.width=960; o.height=240; const x=o.getContext('2d'); x.fillStyle='#2A2C31'; x.fillRect(0,0,960,240); [0,.6,1.5708,3.1416].forEach((a,i)=>{v.at(a,480,480); x.drawImage(c,i*240,0,240,240)}); v.end(); return o.toDataURL('image/jpeg',.88)}
+  if(JOB) return; while(JOB=next()){
+    const j=JOB, r=j.r; awake(j.kind!=='warm'); if(j.kind==='scan'&&HEAP>1.5e9) kill('big'); begin(j.kind); if(j.kind==='scan'){r.at='run'; r.tries=(r.tries||0)+1; r.error=r.detail=null; keep()} fresh();
+    try{await engine(); await DO[j.kind](r); learn()}catch(e){if(!j.stop) await wrong(j,e).catch(x=>toast(x.message)); else if(j.kind==='scan'&&r.at==='run') r.at=r.h?'done':'new'; if(j.stop) delete r.make}
+    NOW=null; JOB=null; keep(); fresh(); if(j.then) j.then()}
+  awake(false)}
+const TRY={};
+async function wrong(j,e){
+  const r=j.r, full=e.name==='QuotaExceededError', said=!e.memory&&(full||/^[A-Z].*\.$/.test(e.message)&&!/^RuntimeError/.test(e.message)), why=full?FULL:said?e.message:e.memory||/memory|alloc|unreachable|grow/i.test(e.message)?'This device ran out of memory. Close other tabs and apps, then try again.':'The tools stopped on this device. Use the newest Chrome, close other tabs and try again.'; r.detail=(e.detail||'')+'\n'+e.message+'\n'+LINES.slice(-12).join('\n'); if(DEBUG) console.log(r.detail);
+  if(!said) kill('again'); const k=j.kind+r.k; TRY[k]=said?9:(TRY[k]||0)+1; const again=TRY[k]===1;
+  if(j.kind==='scan'){if(again){r.at='wait'; r.small=true} else{r.at=r.h?'done':'fail'; r.error=why; TRY[k]=0}}
+  else if(!again){TRY[k]=0; if(j.kind==='build'){delete r.make; toast(why)} else if(D&&D.r===r){if(j.kind==='dress'){r.pick={...D.good.pick}; r.light={...D.good.light}; tools()} D.stuck=j.kind==='warm'; toast(why); if(D.stuck) dlg.close()}}}
+const DO={
+async warm(){},
+async scan(r){enter('s1'); const ph=await get('photo',r.photo); if(!ph) throw Error('The photo is gone. Add it again.'); ON=null; const h=uid(), got=await python('scan',{id:h,photo:'/cf_in/photo',small:!!r.small,opts:{head:r.head||S.opts.head}},[['photo',new Uint8Array(await ph.arrayBuffer())]]); ON=h;
+  await put('head',r.k+':state',new Blob([got.state])); await put('head',r.k+':model',got.model.buffer); await del('head',r.k+':look'); await del('out',r.k); delete r.file; r.h=h; r.at='done'; r.tries=0; delete r.small; r.thumb=await strip(got.model.buffer).catch(()=>null);
+  if(!D&&!dlg.open&&!S.rows.some(x=>x!==r&&(live(x)||x.b===r.b))) JOB.then=()=>studio(r)},
+async dress(r){const d=D, key=lookOf(r), p={...r.pick}, l={...r.light}; enter('get'); const buf=(await withHair('dress',r,p,l)).look.buffer; TRY['dress'+r.k]=0; if(d!==D) return; d.cache.set(key,buf); if(d.cache.size>14) d.cache.delete(d.cache.keys().next().value); if(lookOf(r)===key) await show(d,key,buf); put('head',r.k+':look',{key,buf}).catch(()=>{})},
+async build(r){const m=r.make; r.detail=null; enter('paint'); const got=await withHair('build',r,m.pick,m.light,{name:r.name,base:'/cf_app/base.iff',eyes:m.eyes}); await put('out',r.k,new Blob([got.iff],{type:'application/octet-stream'})); r.file={key:m.key,size:got.iff.length}; delete r.make; TRY['build'+r.k]=0; await saveFile(r)}};
+async function strip(buf,look){const c=document.createElement('canvas'), v=viewer(c,buf,true,S.band); try{await v.ready; if(look) await v.dress(look); const o=document.createElement('canvas'); o.width=960; o.height=240; const x=o.getContext('2d'); x.fillStyle='#2A2C31'; x.fillRect(0,0,960,240); [0,.6,1.5708,3.1416].forEach((a,i)=>{v.at(a,480,480); x.drawImage(c,i*240,0,240,240)}); return o.toDataURL('image/jpeg',.88)} finally{v.end()}}
+async function saveFile(r){const b=await get('out',r.k); if(!b){delete r.file; draw(); return toast('This file is gone. Make it again.')} give(b,r.name)}
+function give(b,name){const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name+'.IFF'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); toast(name+'.IFF is saved in your downloads.')}
 
 /* ---------- drawing the page ---------- */
-const slots=n=>'<div class="slots" aria-hidden="true">'+Array.from({length:MOST},(_,i)=>'<i'+(i<n?' class="on"':'')+'></i>').join('')+'</div>';
-const sel=(k,l,L)=>'<label class="f">'+l+'<select data-opt="'+k+'">'+L.map(([v,t])=>'<option value="'+v+'"'+(v===(S.opts[k]||'')?' selected':'')+'>'+t+'</option>').join('')+'</select></label>', num=(k,l,ph)=>'<label class="f">'+l+'<input class="t" inputmode="decimal" data-opt="'+k+'" value="'+esc(S.opts[k])+'" placeholder="'+ph+'"></label>';
+const sel=(k,l,L)=>'<label class="f">'+l+'<select data-opt="'+k+'">'+L.map(([v,t])=>'<option value="'+v+'"'+(v===(S.opts[k]||'')?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
 const face=(id,part)=>'<img alt="" data-pic="'+id+'" data-part="'+part+'">';
-const V={
-make(){const L=S.rows; return '<p class="lead" style="margin-top:0">The face comes from your photo. Choose hair, beard, goatee and moustache for each player. Everything is made on your own device.</p><div class="picks one"><label class="pick"><b>Choose photos</b><span>One sheet for each player, up to ten</span><input type="file" id="files" multiple accept="image/*"></label></div>'+
-  (L.length?slots(L.length)+'<div class="count"><span>'+L.length+' of '+MOST+' players</span><button class="link" data-act="empty">Remove all</button></div><ol class="rows">'+L.map((r,i)=>'<li class="row" data-k="'+r.k+'"><div class="top"><span class="num">'+(i+1)+'</span><span class="th"><img src="'+(URLS[r.photo]||'')+'" alt="Photo of player '+(i+1)+'"></span><div class="mid"><label class="f">File name<input class="t" data-set="name" value="'+esc(r.name)+'" autocapitalize="characters" autocomplete="off" spellcheck="false"></label></div><button class="x" data-act="drop" aria-label="Remove player '+(i+1)+'">×</button></div><div class="pieces">'+PARTS.map(p=>'<button class="piece'+(r[p]?' set':'')+'" data-act="piece" data-id="'+p+'"><span class="th">'+(r[p]?face(r[p],p):(p==='hair'?r.bald:r.shaved)?'None':'From photo')+'</span>'+NAME[p]+'</button>').join('')+'</div></li>').join('')+'</ol><p class="small soft">Name the file PNG and the ID of the player, for example PNG2177.</p>':'<div class="empty">Choose photos to begin. A sheet with front, 3/4, side and back views gives the best likeness. With one photo you can pick several hairs and get one file for each.</div>')+
-  '<details class="more"'+(S.open?' open':'')+'><summary>Options</summary><div class="two">'+num('hair_light','Hair brightness','0.6')+num('beard_light','Facial hair brightness','0.6')+sel('eyes','Eyes',[['','Automatic'],['larawan','Iris from the photo'],['laro','Eyes of the game']])+sel('head','Head in the photo',[['','Automatic'],['bald','Bald or shaved'],['hair','Has hair']])+num('skin_light','Skin brightness','1')+'</div></details>'},
-done(){const at=j=>j.status==='waiting'?1:live(j)?0:2, L=[...J.filter(j=>!at(j)),...J.filter(j=>at(j)===1),...J.filter(j=>at(j)===2).reverse()]; return '<h2>Results</h2><p class="lead">Finished files stay on this device until you delete them.</p>'+(L.length?'<div class="acts" style="margin:0 0 14px">'+(J.some(live)?'<button class="link" data-act="stopall">Stop all</button>':'')+(J.some(j=>!live(j))?'<button class="link" data-act="clear">Delete finished</button>':'')+'</div>'+L.map(card).join(''):'<div class="empty">Nothing made yet. Finished files appear here, with a 3D view and a download button.</div>')}
-};
-function card(j){let h=''; if(j.status==='waiting') return '<article class="job wait"><h3>'+esc(j.name)+'.IFF</h3><span class="small soft">Waiting</span><button class="x" data-act="stop" data-id="'+j.id+'" aria-label="Stop '+esc(j.name)+'">×</button></article>';
-  if(j.thumb) h+='<button class="pic" data-act="see" data-id="'+j.id+'" aria-label="Open '+esc(j.name)+' in 3D"><img src="'+j.thumb+'" alt="Finished head from four sides"></button>'; h+='<div class="in"><h3>'+esc(j.name)+'.IFF</h3>';
-  if(j.status==='running') h+='<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="'+esc(j.name)+'"><i id="bar"></i></div><div class="small soft" style="display:flex;justify-content:space-between;gap:12px"><span id="stage"></span><span id="pc"></span></div>';
-  if(j.status==='stopped') h+='<p class="small soft">Stopped</p>'; if(j.status==='failed') h+='<p class="small bad">'+esc(j.error)+'</p>'+(DEBUG?'<pre>'+esc(j.detail)+'</pre>':''); if(j.status==='done') h+='<p class="small soft">'+(j.size/1048576).toFixed(1)+' MB, finished in '+(j.spent<90?Math.round(j.spent)+' s':Math.round(j.spent/60)+' min')+'</p>';
-  return '<article class="job">'+h+'<div class="acts">'+(j.status==='done'?(j.model?'<button class="btn main" data-act="see" data-id="'+j.id+'">3D view</button>':'')+'<button class="btn" data-act="save" data-id="'+j.id+'">Download</button>':'')+(live(j)?'<button class="link" data-act="stop" data-id="'+j.id+'">Stop</button>':'')+(j.status==='failed'||j.status==='stopped'?'<button class="btn" data-act="again" data-id="'+j.id+'">Try again</button>':'')+(live(j)?'':'<button class="link" data-act="away" data-id="'+j.id+'">Delete</button>')+'</div></div></article>'}
+function card(r,i){const ok=!!r.h&&!live(r), at=r.at, nm=esc(r.name);
+  return '<li class="head" data-k="'+r.k+'">'+(r.h&&r.thumb?'<button class="pic" data-act="studio" aria-label="Open '+nm+' in 3D"'+(ok?'':' disabled')+'><img src="'+r.thumb+'" alt="Head of player '+(i+1)+' from four sides"></button>':'')+'<div class="in"><div class="top">'+(r.h?'':'<span class="th"><img src="'+(URLS[r.photo]||'')+'" alt="Photo of player '+(i+1)+'"></span>')+'<div class="mid"><label class="f">File name<input class="t" data-set="name" value="'+nm+'" autocapitalize="characters" autocomplete="off" spellcheck="false"></label></div><button class="x" data-act="drop" aria-label="Remove '+nm+'">×</button></div>'+
+  (at==='run'?'<div class="state"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="'+nm+'"><i id="bar"></i></div><div class="pair small soft"><span id="stage"></span><span id="pc"></span></div></div>':at==='wait'?'<p class="state small soft">Waiting to be scanned</p>':r.error?'<p class="state small bad">'+esc(r.error)+'</p>':'')+(r.detail&&DEBUG?'<pre>'+esc(r.detail)+'</pre>':'')+
+  '<div class="acts">'+(ok?'<button class="btn main" data-act="studio">Choose hair</button>'+(r.make?'<span class="small soft">Making the file</span>':r.file&&r.file.key===fileOf(r)?'<button class="btn" data-act="save">Download</button>':'')+'<button class="link" data-act="scan">Scan again</button>':live(r)?'<button class="link" data-act="stop">Stop</button>':at==='fail'?'<button class="btn" data-act="scan">Try again</button>':'')+'</div></div></li>'}
+function draw(){if(!IX) return; const y=scrollY, L=S.rows, a=document.activeElement, typing=a&&a.dataset.set==='name'&&a.closest('[data-k]'), at=typing&&a.selectionStart;
+  $('#main').innerHTML='<p class="lead" style="margin-top:0">Scan a photo once. Then try any hair on the head in 3D and download the file. Everything is made on your own device.</p><div class="picks one"><label class="pick"><b>Choose photos</b><span>One sheet for each player, up to ten</span><input type="file" id="files" multiple accept="image/*"></label></div>'+
+   (L.length?'<div class="count" style="margin-top:14px"><span>'+L.length+(L.length>1?' players':' player')+'</span><button class="link" data-act="empty">Remove all</button></div><ol class="heads">'+L.map(card).join('')+'</ol><p class="small soft">Name the file PNG and the ID of the player, for example PNG2177.</p>':'<div class="empty">Choose a photo to begin. A sheet with front, 3/4, side and back views gives the best likeness.</div>')+
+   '<details class="more"'+(S.open?' open':'')+'><summary>Options</summary><div class="two">'+sel('head','Head in the photo',[['','Automatic'],['bald','Bald or shaved'],['hair','Has hair']])+sel('eyes','Eyes in the file',[['','Automatic'],['larawan','Iris from the photo'],['laro','Eyes of the game']])+'</div><p class="small soft">Head in the photo is used for the next scan.</p></details>'+
+   (OLD.length?'<details class="more"><summary>Earlier files ('+OLD.length+')</summary>'+OLD.slice().reverse().map(j=>'<div class="old"><b>'+esc(j.name)+'.IFF</b><button class="btn" data-act="oldsave" data-id="'+j.id+'">Download</button><button class="link" data-act="oldaway" data-id="'+j.id+'">Delete</button></div>').join('')+'</details>':'');
+  foot(); scrollTo(0,y); const i=typing&&$('[data-k="'+typing.dataset.k+'"] [data-set=name]'); if(i){i.focus({preventScroll:true}); i.setSelectionRange(at,at)}}
+const fresh=()=>{if(D) foot(); else if(!dlg.open) draw()};
 const mins=s=>s<50?'less than a minute left':'about '+(s<5400?Math.max(1,Math.round(s/60))+' min':(s/3600).toFixed(1)+' h')+' left';
-function foot(){const L=batch(), now=J.find(j=>j.status==='running'), dn=L.filter(j=>!live(j)).length, [f,left]=progress(); let h='';
-  if(now){const all=(dn+f)/L.length, rest=left+J.filter(j=>j.status==='waiting').length*one(), st=(STAGE.find(x=>x[0]===(NOW&&NOW.key))||['','Starting'])[1]; h+='<div class="slots">'+L.map(j=>'<i class="'+({done:'done',failed:'fail',stopped:'fail'}[j.status]||'')+'">'+(j===now?'<u style="transform:scaleX('+f+')"></u>':'')+'</i>').join('')+'</div><div class="line"><b>'+st+(L.length>1?' ('+Math.min(dn+1,L.length)+' of '+L.length+')':'')+'</b><span class="pct">'+Math.round(all*100)+'%</span></div><div class="line"><span>Keep this page open</span><span style="flex:none">'+mins(rest)+'</span></div>';
-    const b=$('#bar'); if(b){b.style.transform='scaleX('+f+')'; $('#stage').textContent=st; $('#pc').textContent=Math.round(f*100)+'%'} document.title=Math.round(all*100)+'% '+CFG.title} else document.title=CFG.title;
-  fill('#dock',h); h=''; if(S.tab==='make'&&IX){const n=S.rows.length; h+='<button class="go" data-act="go"'+(n?'':' disabled')+'>'+(n?'Make '+n+(n>1?' files':' file'):'Choose a photo first')+'</button>'}
-  fill('#run',h); const none=$('#dock').hidden&&$('#run').hidden; $('#bottom').hidden=none; $('#foot').style.borderTopWidth=none?'0':''}
+function foot(){
+  const [f,left]=progress(), st=stageName(), kind=JOB&&JOB.kind, r=JOB&&JOB.r, B=new Set(S.rows.filter(live).map(x=>x.b)), L=S.rows.filter(x=>B.has(x.b)); let h='';
+  if(kind==='scan'&&L.length){const dn=L.filter(x=>!live(x)).length, all=(dn+f)/L.length, rest=left+S.rows.filter(x=>x.at==='wait').length*one(); h='<div class="slots">'+L.map(x=>'<i class="'+(live(x)?'':x.error?'fail':'done')+'">'+(x===r?'<u style="transform:scaleX('+f.toFixed(3)+')"></u>':'')+'</i>').join('')+'</div><div class="line"><b>'+st+(L.length>1?' ('+(dn+1)+' of '+L.length+')':'')+'</b><span class="pct">'+Math.round(all*100)+'%</span></div><div class="line"><span>Keep this page open</span><span style="flex:none">'+mins(rest)+'</span></div>';
+    const b=$('#bar'); if(b){b.style.transform='scaleX('+f+')'; $('#stage').textContent=st; $('#pc').textContent=Math.round(f*100)+'%'} document.title=Math.round(all*100)+'% '+CFG.title}
+  else if(kind==='build'){h='<div class="slots"><i><u style="transform:scaleX('+f.toFixed(3)+')"></u></i></div><div class="line"><b>Making '+esc(r.name)+'.IFF</b><span class="pct">'+Math.round(f*100)+'%</span></div>'; document.title=Math.round(f*100)+'% '+CFG.title}
+  else document.title=CFG.title;
+  fill('#dock',h); const n=S.rows.filter(x=>x.at==='new').length; h=IX&&(n||!S.rows.length)?'<button class="go" data-act="go"'+(n?'':' disabled')+'>'+(n?'Scan '+n+(n>1?' photos':' photo'):'Choose a photo first')+'</button>':'';
+  fill('#run',h); const none=$('#dock').hidden&&$('#run').hidden; $('#bottom').hidden=none; $('#foot').style.borderTopWidth=none?'0':''; if(D) status(f,st)}
 // only what changed is drawn again, so that a tap never lands on a button that was just replaced
-function fill(q,h){const e=$(q); if(e.dataset.h!==h){e.dataset.h=h; e.innerHTML=h} e.hidden=!h}
-const batch=()=>{const B=new Set(J.filter(live).map(j=>j.batch)); return J.filter(j=>B.has(j.batch))};
-function draw(){const y=scrollY; $('#nav').hidden=!IX; if(!IX) return; const n=J.filter(j=>j.status==='done').length; $('#tabs').innerHTML=[['make','Make'],['done','Results'+(n?' ('+n+')':'')]].map(([k,t])=>'<button role="tab" data-act="tab" data-id="'+k+'" aria-selected="'+(S.tab===k)+'">'+t+'</button>').join(''); $('#main').innerHTML=V[S.tab](); foot(); pics(); scrollTo(0,y)}
+function fill(q,h){const e=$(q); if(!e) return; if(e.dataset.h!==h){e.dataset.h=h; e.innerHTML=h} e.hidden=!h}
 
-/* ---------- sheets ---------- */
-const dlg=$('#dlg'); let P=null;
-function sheet(title,body,ft){if(G){G.end(); G=null} dlg.className=''; dlg.innerHTML='<div class="sheet"><header><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+body+'</div><div class="foot">'+ft+'</div></div>'; if(!dlg.open) dlg.showModal(); pics()}
-dlg.addEventListener('click',e=>{if(e.target===dlg) dlg.close()}); dlg.addEventListener('close',()=>{if(G){G.end(); G=null} dlg.className=''; dlg.innerHTML=''; draw()});
-function picker(){const f=P.part, L=IX.items.filter(x=>x.p[f]), fresh=Date.now()/864e5-14, none=f==='hair'?'No hair':'No facial hair', t=NAME[f], many=P.got.length>1, sc=$('.body',dlg), y=sc&&dlg.open?sc.scrollTop:0;
-  sheet(t,(f==='hair'?'<p class="soft small" style="margin-bottom:12px">Pick several to get one file for each hair.</p>':'')+'<div class="grid"><button class="tile" data-act="take" data-id="" aria-label="'+t+' from the photo" aria-pressed="'+(!P.got.length&&!P.none)+'"><span class="th">From photo</span></button><button class="tile" data-act="take" data-id="-" aria-label="'+none+'" aria-pressed="'+!!P.none+'"><span class="th">'+none+'</span></button>'+L.map((x,i)=>'<button class="tile" data-act="take" data-id="'+x.id+'" aria-label="'+t+' '+(i+1)+'" aria-pressed="'+P.got.includes(x.id)+'"><span class="th">'+face(x.id,f)+'</span>'+(x.at>fresh?'<span class="new">New</span>':'')+'</button>').join('')+'</div>',
-    (!many&&S.rows.length>1?'<label class="chk"><input type="checkbox" id="all"'+(P.all?' checked':'')+'>Use for all '+S.rows.length+' players</label>':'')+'<button class="go" data-act="use">'+(many?'Make '+P.got.length+' players':'Use '+t.toLowerCase())+'</button>'); const b=$('.body',dlg); b.scrollTop=y}
+/* ---------- the head in 3D, where the hair is chosen ---------- */
+const dlg=$('#dlg'); let D=null;
 const VS=`#version 300 es
 in vec3 p,m; in vec2 u; uniform mat4 V; uniform mat3 R; uniform vec3 C; out vec3 N,Q,W; out vec2 U;
 void main(){W=p; Q=R*(p-C); N=R*m; U=u; gl_Position=V*vec4(p,1.);}`;
@@ -303,28 +358,32 @@ void main(){vec4 t=texture(A,U); float a=K==2||K==3?t.a:1.; if(K==2){a=clamp((a-
  float d1=clamp((dot(n,L1)+w)/(1.+w),0.,1.),d2=clamp((dot(n,L2)+w)/(1.+w),0.,1.),d3=clamp(dot(n,L3),0.,1.); vec3 h=normalize(L1+v);
  float g=K==1?90.:K==2?18.:22., z=K==1?.55:K==2?.03:.05; vec3 e=k*(vec3(1.34,1.27,1.20)*d1+vec3(.34,.40,.52)*d2+vec3(.30,.34,.42)*d3*.6+(vec3(.34,.37,.44)+.12*n.y)*o)+z*pow(max(dot(n,h),0.),g)*(K==1?1.:o);
  if(!gl_FrontFacing&&K==0) e*=.25; if(K==3) e=k; e=e/(1.+.18*e); c=vec4(pow(e,vec3(1./2.2))*a,a);}`;
-let G=null;
-function viewer(cv,buf,still){
+function viewer(cv,buf,still,worn_){
   const gl=cv.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true}); if(!gl) throw Error('This browser cannot show the 3D view. Use Chrome.');
-  const dv=new DataView(buf), hl=dv.getUint32(4,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))), at=8+hl, cut=a=>new Uint8Array(buf,at+a[0],a[1]);
   const sh=(k,t)=>{const s=gl.createShader(k); gl.shaderSource(s,t); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s}, pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
   const un=n=>gl.getUniformLocation(pr,n), uV=un('V'),uR=un('R'),uC=un('C'),uK=un('K'),uX=un('X'),uD=un('D'); ['A','B','O'].forEach((n,i)=>gl.uniform1i(un(n),i));
-  const M=H.meshes.map(m=>{const a=gl.createVertexArray(); gl.bindVertexArray(a); [['p',3],['m',3],['u',2]].forEach(([n,k])=>{const l=gl.getAttribLocation(pr,n); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,cut(m[n]),gl.STATIC_DRAW); if(l>=0){gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0)}}); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,cut(m.t),gl.STATIC_DRAW); gl.bindVertexArray(null); return {...m,a}});
-  const aniso=gl.getExtension('EXT_texture_filter_anisotropic'), TX=H.images.map(()=>null); let alive=true, need=true;
-  const ready=Promise.all(H.images.map(async(im,i)=>{const b=await createImageBitmap(new Blob([cut(im.at)],{type:im.type}),{premultiplyAlpha:'none',colorSpaceConversion:'none'}); if(!alive) return; const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); if(aniso) gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,4); TX[i]=t; need=true}));
-  const HEAD={c:[0,64.9,2],h:38}, BODY={c:[0,-6,0],h:196}; let yaw=-.45,pitch=.04,zoom=1,pan=[0,0],base=HEAD,vy=0,vp=0,hair=true,band=!!H.band,idle=!still&&!matchMedia('(prefers-reduced-motion:reduce)').matches,last=0,goal=null;
+  const aniso=gl.getExtension('EXT_texture_filter_anisotropic'); let alive=true, need=true;
+  // one file: its meshes and its pictures.  The head is one, the hair that is put on it another
+  function load(buf){
+    const dv=new DataView(buf), hl=dv.getUint32(4,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))), at=8+hl, cut=a=>new Uint8Array(buf,at+a[0],a[1]), B=[], TX=H.images.map(()=>null);
+    const buffer=(t,a)=>{const b=gl.createBuffer(); gl.bindBuffer(t,b); gl.bufferData(t,cut(a),gl.STATIC_DRAW); B.push(b)};
+    const M=H.meshes.map(m=>{const a=gl.createVertexArray(); gl.bindVertexArray(a); [['p',3],['m',3],['u',2]].forEach(([n,k])=>{const l=gl.getAttribLocation(pr,n); buffer(gl.ARRAY_BUFFER,m[n]); if(l>=0){gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0)}}); buffer(gl.ELEMENT_ARRAY_BUFFER,m.t); gl.bindVertexArray(null); return {...m,a,TX}});
+    const ready=Promise.all(H.images.map(async(im,i)=>{const b=await createImageBitmap(new Blob([cut(im.at)],{type:im.type}),{premultiplyAlpha:'none',colorSpaceConversion:'none'}); if(!alive) return; const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); if(aniso) gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,4); TX[i]=t; need=true}));
+    return {H,M,TX,ready,drop(){M.forEach(m=>gl.deleteVertexArray(m.a)); B.forEach(b=>gl.deleteBuffer(b)); TX.forEach(t=>t&&gl.deleteTexture(t))}}}
+  const own=load(buf), ready=own.ready; let M=own.M, worn=null, turnNo=0;
+  const base=still?{c:[0,64.9,2],h:38}:{c:[0,66.6,2],h:42}; let yaw=-.45,pitch=.04,zoom=1,pan=[0,0],vy=0,vp=0,band=worn_!==false,idle=!still&&!matchMedia('(prefers-reduced-motion:reduce)').matches,last=0,goal=null;
   function draw(now){if(!alive) return; requestAnimationFrame(draw); const dt=Math.min(.05,(now-last)/1000); last=now; if(!cv.clientWidth) return;
     if(goal!==null){const d=goal-yaw; yaw+=d*Math.min(1,dt*9); need=true; if(Math.abs(d)<.004){yaw=goal; goal=null}} else if(idle&&!T.size){yaw+=dt*.45; need=true} else if(!T.size&&(Math.abs(vy)>.02||Math.abs(vp)>.02)){yaw+=vy*dt; pitch=Math.max(-1.3,Math.min(1.3,pitch+vp*dt)); const k=Math.exp(-dt*4.5); vy*=k; vp*=k; need=true}
     const r=Math.min(2,devicePixelRatio||1), w=Math.round(cv.clientWidth*r), h=Math.round(cv.clientHeight*r); if(cv.width!==w||cv.height!==h){cv.width=w; cv.height=h; need=true} if(!need) return; need=false; paint(w,h)}
   function paint(w,h){
-    const asp=w/h, half=base.h/2/zoom*Math.max(1,(base===HEAD?.80:.86)/asp), dist=base===HEAD?95:430, cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const asp=w/h, half=base.h/2/zoom*Math.max(1,.80/asp), dist=95, cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
     const X=[[cy,0,sy],[sp*sy,cp,-sp*cy],[-cp*sy,sp,cp*cy]], C=base.c, n=dist*.35, f=dist*2.2, F=dist/half;
     const q=[0,1,2].map(i=>-(X[i][0]*C[0]+X[i][1]*C[1]+X[i][2]*C[2])); q[0]+=pan[0]*half; q[1]+=pan[1]*half; q[2]-=dist;
     const P=[[F/asp,0,0,0],[0,F,0,0],[0,0,-(f+n)/(f-n),-2*f*n/(f-n)],[0,0,-1,0]], E=[[...X[0],q[0]],[...X[1],q[1]],[...X[2],q[2]],[0,0,0,1]], V=new Float32Array(16); for(let i=0;i<4;i++) for(let j=0;j<4;j++){let s=0; for(let k=0;k<4;k++) s+=P[i][k]*E[k][j]; V[j*4+i]=s}
     gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.uniformMatrix4fv(uV,false,V); gl.uniformMatrix3fv(uR,false,[X[0][0],X[1][0],X[2][0],X[0][1],X[1][1],X[2][1],X[0][2],X[1][2],X[2][2]]); gl.uniform3fv(uC,C); gl.uniform1f(uD,dist);
-    const put=(m,K,soft)=>{if(!TX[m.map]) return; const a=m.bump!==undefined&&TX[m.bump], o=m.ao!==undefined&&TX[m.ao]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,TX[m.map]); if(a){gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,a)} if(o){gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,o)} gl.uniform1i(uK,K); gl.uniform3f(uX,a?1:0,o?1:0,soft?1:0); gl.bindVertexArray(m.a); gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
-    gl.disable(gl.BLEND); gl.depthMask(true); M.forEach(m=>{if(m.kind==='skin'||m.kind==='plain'||m.kind==='band'&&band) put(m,0); if(m.kind==='eye') put(m,1); if(m.kind==='hair'&&hair) put(m,2)});
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); M.forEach(m=>{if(m.kind==='film') put(m,3)}); if(hair) M.forEach(m=>{if(m.kind==='hair') put(m,2,true)}); gl.depthMask(true)}
+    const put=(m,K,soft)=>{const TX=m.TX, c=m.kind==='skin'&&worn&&worn.H.face!==undefined?worn.TX[worn.H.face]:TX[m.map]; if(!c) return; const a=m.bump!==undefined&&TX[m.bump], o=m.ao!==undefined&&TX[m.ao]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,c); if(a){gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,a)} if(o){gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,o)} gl.uniform1i(uK,K); gl.uniform3f(uX,a?1:0,o?1:0,soft?1:0); gl.bindVertexArray(m.a); gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
+    gl.disable(gl.BLEND); gl.depthMask(true); M.forEach(m=>{if(m.kind==='skin'||m.kind==='plain'||m.kind==='band'&&band) put(m,0); if(m.kind==='eye') put(m,1); if(m.kind==='hair') put(m,2)});
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); M.forEach(m=>{if(m.kind==='film') put(m,3)}); M.forEach(m=>{if(m.kind==='hair') put(m,2,true)}); gl.depthMask(true)}
   const T=new Map(); let t0=0;
   cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId); T.set(e.pointerId,[e.clientX,e.clientY]); idle=false; goal=null; vy=vp=0; t0=performance.now()};
   cv.onpointermove=e=>{const o=T.get(e.pointerId); if(!o) return; const x=e.clientX,y=e.clientY,s=cv.clientHeight; if(T.size===1){const a=(x-o[0])/s*3.4,b=(y-o[1])/s*2.6,now=performance.now(),d=Math.max(.008,(now-t0)/1000); t0=now; yaw+=a; pitch=Math.max(-1.3,Math.min(1.3,pitch+b)); vy=.6*vy+.4*a/d; vp=.6*vp+.4*b/d} else{const k=[...T.keys()].find(i=>i!==e.pointerId), z=T.get(k), D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]); zoom=Math.max(.6,Math.min(7,zoom*D([x,y],z)/Math.max(20,D(o,z)))); pan[0]+=(x-o[0])/s; pan[1]-=(y-o[1])/s} T.set(e.pointerId,[x,y]); need=true};
@@ -332,48 +391,79 @@ function viewer(cv,buf,still){
   cv.onwheel=e=>{e.preventDefault(); idle=false; zoom=Math.max(.6,Math.min(7,zoom*Math.exp(-e.deltaY*.0012))); need=true};
   cv.onkeydown=e=>{const k={ArrowLeft:-.2,ArrowRight:.2}[e.key]; if(k){idle=false; goal=(goal??yaw)+k; need=true}};
   if(!still) requestAnimationFrame(draw);
-  return {body:H.body,ready,at(a,w,h){yaw=a; pitch=.03; cv.width=w; cv.height=h; paint(w,h)},turn(a){idle=false; vy=vp=0; pitch=.02; const k=Math.round((yaw-a)/(2*Math.PI)); goal=a+k*2*Math.PI; need=true}, hair(){hair=!hair; need=true; return hair}, band:M.some(m=>m.kind==='band')?band:null, wear(){band=!band; need=true; return band}, whole(){base=base===HEAD?BODY:HEAD; zoom=1; pan=[0,0]; need=true; return base===BODY}, end(){alive=false; const x=gl.getExtension('WEBGL_lose_context'); x&&x.loseContext()}}}
+  return {ready,
+  // hair, facial hair, headband and painted skin in place of what is on the head now; nothing: the bare head again
+  async dress(b){const n=++turnNo, w=b&&load(b); if(w) await w.ready; if(!alive||n!==turnNo){w&&w.drop(); return} const old=worn; worn=w||null; M=w?[...own.M,...w.M]:own.M; need=true; if(old) old.drop()},
+  at(a,w,h){yaw=a; pitch=.03; cv.width=w; cv.height=h; paint(w,h)}, turn(a){idle=false; vy=vp=0; pitch=.02; const k=Math.round((yaw-a)/(2*Math.PI)); goal=a+k*2*Math.PI; need=true}, calm(){if(idle) this.turn(-.45)},
+  banded:()=>M.some(m=>m.kind==='band'), wear(on){band=on; need=true}, end(){alive=false; const x=gl.getExtension('WEBGL_lose_context'); x&&x.loseContext()}}}
 
-async function open3d(id){
-  const L=J.filter(j=>j.model&&j.status==='done').reverse(), i=L.findIndex(j=>j.id===id), j=L[i]; if(!j) return; if(G){G.end(); G=null}
-  dlg.className='full'; dlg.innerHTML='<div class="sheet"><header><h2 class="path">'+esc(j.name)+'.IFF</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="stage3"><canvas tabindex="0" aria-label="3D view of '+esc(j.name)+'. Drag to turn, pinch to zoom."></canvas><p class="small" id="hint">Drag to turn, pinch to zoom</p></div><div class="foot"><div class="views"><button data-act="turn" data-id="0">Front</button><button data-act="turn" data-id="1.5708">Side</button><button data-act="turn" data-id="3.1416">Back</button><button data-act="bare" aria-pressed="false">Hide hair</button><button data-act="wear" id="wear" aria-pressed="false" hidden>Headband</button></div><div class="acts" style="justify-content:space-between;flex-wrap:nowrap">'+(L.length>1?'<button class="btn" data-act="see" data-id="'+L[(i+L.length-1)%L.length].id+'">Previous</button>':'<span class="small soft">1 of 1</span>')+'<button class="btn main" data-act="save" data-id="'+id+'">Download</button>'+(L.length>1?'<button class="btn" data-act="see" data-id="'+L[(i+1)%L.length].id+'">Next</button>':'<span></span>')+'</div></div></div>';
-  if(!dlg.open) dlg.showModal(); const cv=$('canvas',dlg);
-  try{const o=await get('out',id); if(!o||!o.model) throw Error('The 3D view of this file is gone.'); if(!cv.isConnected) return; G=viewer(cv,o.model); if(G.band!==null){$('#wear').hidden=false; $('#wear').setAttribute('aria-pressed',G.band)} cv.addEventListener('pointerdown',()=>$('#hint').hidden=true,{once:true})}catch(e){$('#hint').textContent=e.message}}
+async function studio(r){
+  if(!r.h||live(r)||D) return; const d=D={r,G:null,tab:'hair',shown:null,cache:new Map(),good:null,first:lookOf(r)};
+  dlg.className='full'; dlg.innerHTML='<div class="sheet studio"><header><h2 class="path">'+esc(r.name)+'.IFF</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="stage3"><div id="stage3d"></div><div class="over"><button data-act="turn" data-id="0">Front</button><button data-act="turn" data-id="1.5708">Side</button><button data-act="turn" data-id="3.1416">Back</button><button data-act="wear" id="wear" aria-pressed="false" hidden>Headband</button></div><p class="say" id="say" role="status"></p></div><div class="tools"><div class="parts" role="tablist" id="parts"></div><div id="tray"></div></div><div class="foot" id="make"></div></div>';
+  if(!dlg.open) dlg.showModal(); tools(); foot();
+  try{d.model=await get('head',r.k+':model'); const l=await get('head',r.k+':look'); if(!d.model) throw Error('This head is gone. Scan the photo again.'); if(D!==d) return; if(l) d.cache.set(l.key,l.buf); d.shown=BARE; d.good={pick:{},light:{...LIGHT}}; await mount(d); if(D!==d) return; place()}catch(e){if(D===d){toast(e.message); dlg.close()}}}
+async function mount(d){                        // also after the phone took the 3D memory away
+  const c=document.createElement('canvas'), had=d.G; c.tabIndex=0; c.setAttribute('aria-label','3D view of '+d.r.name+'. Drag to turn, pinch to zoom.'); $('#stage3d').replaceChildren(c); if(had) had.end(); d.G=viewer(c,d.model,false,S.band); c.addEventListener('pointerdown',()=>{d.touched=true; foot()},{once:true});
+  c.addEventListener('webglcontextlost',()=>{if(D===d&&d.G&&c.isConnected){d.lost=true; if(!document.hidden) setTimeout(()=>again3d(d),400)}}); await d.G.ready; const b=d.shown!==BARE&&d.cache.get(d.shown); if(b) await d.G.dress(b); else d.shown=BARE; band()}
+function again3d(d){if(D!==d||!d.lost) return; d.lost=false; mount(d).then(place).catch(e=>toast(e.message))}
+function band(){const w=$('#wear'); if(!w||!D.G) return; w.hidden=!D.G.banded(); w.setAttribute('aria-pressed',S.band)}
+async function show(d,key,buf){await d.G.dress(buf); if(D!==d) return; d.shown=key; d.good={pick:{...d.r.pick},light:{...d.r.light}}; band(); foot()}
+function place(){                                // the choice of now on the head: at once when it was made before, else by the engine
+  const d=D, key=lookOf(d.r); keep(); if(key!==d.shown){const b=key===BARE?null:d.cache.get(key); if(b!==undefined){if(b){d.cache.delete(key); d.cache.set(key,b)} put('head',d.r.k+':look',b?{key,buf:b}:undefined).catch(()=>{}); show(d,key,b)}} foot(); work()}
+function tools(){
+  const r=D.r, f=D.tab;
+  $('#parts').innerHTML=[...PARTS,'light'].map(p=>{const set=p==='light'?Object.keys(LIGHT).some(k=>r.light[k]!==LIGHT[k]):!!r.pick[p]; return '<button role="tab" data-act="part" data-id="'+p+'" aria-selected="'+(p===f)+'"'+(set?' class="set"':'')+'>'+(NAME[p]||'Brightness')+'</button>'}).join('');
+  const t=$('#tray'); if(t.dataset.f===f&&f!=='light'){t.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===(r.pick[f]||''))); return}
+  t.dataset.f=f; if(f==='light'){const R=(k,l,a,b)=>'<label>'+l+'<input type="range" data-light="'+k+'" min="'+a+'" max="'+b+'" step=".05" value="'+r.light[k]+'"><output>'+Math.round(r.light[k]*100)+'%</output></label>'; t.innerHTML='<div class="sliders">'+R('hair_light','Hair',.2,1.8)+R('beard_light','Facial hair',.2,1.8)+R('skin_light','Skin',.6,1.4)+'</div>'; return}
+  const L=IX.items.filter(x=>x.p[f]), fresh_=Date.now()/864e5-14, T=(id,l,h)=>'<button class="tile" data-act="take" data-id="'+id+'" aria-label="'+l+'" aria-pressed="'+((r.pick[f]||'')===id)+'"><span class="th">'+h+'</span></button>';
+  t.innerHTML='<div class="strip">'+(f==='hair'?T('','No hair','No hair'):T('','From the photo','From photo')+T('-','None','None'))+L.map((x,i)=>T(x.id,NAME[f]+' '+(i+1),face(x.id,f)+(x.at>fresh_?'<span class="new">New</span>':''))).join('')+'</div>'; const on=$('.tile[aria-pressed=true]',t); if(on) on.parentNode.scrollLeft=on.offsetLeft-160; pics()}
+function status(f,st){
+  const r=D.r, kind=JOB&&JOB.kind, want=D.shown!==null&&lookOf(r)!==D.shown, pc=' '+Math.round(f*100)+'%', e=$('#say'); let t='';
+  if(!D.G) t='Opening the 3D view'; else if(kind==='scan') t=JOB.r.name+' is being scanned,'+pc+(want?'. The hair comes right after it':''); else if(want) t=kind==='build'?'The hair comes after the file is made':NOW&&BOOT.some(x=>x[0]===NOW.key)?'Loading the tools'+pc+', then the hair':NOW&&NOW.key==='get'&&NOW.part!=null&&NOW.part<1?'Loading the hair '+Math.round(NOW.part*100)+'%':'Placing the hair'; else if(kind==='warm') t='Loading the tools'+pc; else if(!D.touched) t='Drag to turn, pinch to zoom';
+  if(e.textContent!==t) e.textContent=t; e.hidden=!t; e.classList.toggle('on',!!t&&!/^Drag/.test(t));
+const m=r.make, on=m&&kind==='build'&&JOB.r===r; fill('#make',m?'<div class="making"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Making the file"><i id="mbar" style="transform:scaleX(0)"></i></div><div class="pair small soft"><span id="mst"></span><span><span id="mpc"></span><button class="link" style="padding:8px 0 8px 16px;margin:-8px 0" data-act="nomake">Stop</button></span></div></div>':'<button class="go" data-act="make">Download</button>');
+  if(m){$('#mbar').style.transform='scaleX('+(on?f:0).toFixed(3)+')'; $('#mst').textContent=on?st:'Waiting'; $('#mpc').textContent=on?Math.round(f*100)+'%':''}}
+dlg.addEventListener('close',()=>{const d=D; D=null; dlg.className=''; dlg.innerHTML=''; draw(); if(d){if(d.G) d.G.end(); const b=d.shown===BARE?null:d.cache.get(d.shown), key=d.shown+S.band; if(d.model&&b!==undefined&&d.r.seen!==key) strip(d.model,b).then(t=>{d.r.thumb=t; d.r.seen=key; keep(); fresh()}).catch(()=>{})} work()});
 
 /* ---------- what the buttons do ---------- */
+const sure=(b,t)=>{if(b.dataset.sure==='1') return true; b.dataset.sure='1'; if(t) toast(t); else b.textContent='Tap again'; setTimeout(()=>{if(b.isConnected&&b.dataset.sure==='1'){b.dataset.sure=''; if(!t) draw()}},5000); return false};
 const A={
-tab(id){S.tab=id; keep(); if(dlg.open) dlg.close(); draw(); scrollTo(0,0)}, close(){dlg.close()},
-drop(_,r){S.rows=S.rows.filter(x=>x!==r); forget(r.photo); nameAll(); keep(); draw()}, empty(){const L=S.rows; S.rows=[]; L.forEach(r=>forget(r.photo)); keep(); draw()},
-piece(id,r){P={r,part:id,got:r[id]?[r[id]]:[],none:id==='hair'?!!r.bald:!!r.shaved&&!r[id]}; picker()},
-take(id){P.all=!!($('#all')||{}).checked; P.none=false; if(id==='') P.got=[]; else if(id==='-'){P.got=[]; P.none=true} else if(P.part==='hair'){P.got=P.got.includes(id)?P.got.filter(x=>x!==id):[...P.got,id]; const room=MOST-S.rows.length+1; if(P.got.length>room){P.got=P.got.slice(0,room); toast('Only '+MOST+' players fit in one go.')}} else P.got=[id]; picker()},
-use(){const {r,part,got}=P, all=!!($('#all')||{}).checked, L=S.rows, set=(x,v)=>{x[part]=v||null; if(part==='hair') x.bald=!!P.none; else if(P.none) x.shaved=true; else if(!v&&!PARTS.slice(1).some(p=>x[p])) x.shaved=false};
-  if(got.length>1){const i=L.indexOf(r); got.forEach((g,n)=>{if(!n) set(r,g); else L.splice(i+n,0,{...r,k:uid(),hair:g,bald:false,named:false,name:''})})} else (all?L:[r]).forEach(x=>set(x,got[0])); nameAll(); keep(); dlg.close()},
-async go(){const seen={}, twice=S.rows.find(r=>seen[r.name.toLowerCase()]||!(seen[r.name.toLowerCase()]=1)); if(twice) return toast('Two players have the file name '+twice.name+'. Give one of them another name.'); const b=uid(); S.rows.forEach(r=>J.push({id:uid(),batch:b,name:r.name,photo:r.photo,pick:Object.fromEntries(PARTS.map(p=>[p,r[p]||null])),bald:!!r.bald,shaved:!!r.shaved,opts:{...S.opts},status:'waiting',made:Date.now()})); keepJobs(); A.tab('done'); navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{}); work()},
-stop(id){const j=J.find(j=>j.id===id); if(!j||!live(j)) return; const on=j.status==='running'; j.status='stopped'; if(on) kill('stop'); keepJobs(); draw()}, stopall(){J.filter(j=>j.status==='waiting').forEach(j=>j.status='stopped'); const j=J.find(live); if(j) A.stop(j.id); else{keepJobs(); draw()}},
-async again(id){const j=J.find(j=>j.id===id); if(!await get('photo',j.photo)) return toast('The photo is gone. Add it again.'); J=J.filter(x=>x!==j); J.push({...j,id:uid(),batch:uid(),status:'waiting',tries:0,error:null,detail:null}); keepJobs(); draw(); work()},
-async away(id,_,b){if(b.dataset.sure!=='1'){b.dataset.sure='1'; b.textContent='Tap again to delete'; return} const j=J.find(j=>j.id===id); J=J.filter(x=>x!==j); await del('out',id); forget(j.photo); keepJobs(); draw()},
-async clear(_,__,b){if(b.dataset.sure!=='1'){b.dataset.sure='1'; b.textContent='Tap again to delete'; return} const L=J.filter(j=>!live(j)); J=J.filter(live); for(const j of L){await del('out',j.id); forget(j.photo)} keepJobs(); draw()},
-see(id){return open3d(id)}, turn(a){G&&G.turn(+a); $('#hint').hidden=true}, bare(_,r,b){if(G) b.setAttribute('aria-pressed',!G.hair())}, wear(_,r,b){if(G) b.setAttribute('aria-pressed',G.wear())},
-async save(id){const j=J.find(j=>j.id===id), o=await get('out',id); if(!o) return toast('This file is gone. Make it again.'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([o.iff],{type:'application/octet-stream'})); a.download=j.name+'.IFF'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000)},
+close(){dlg.close()}, studio(_,r){return studio(r)}, save(_,r){return saveFile(r)},
+drop(_,r,b){if(r.h&&!sure(b,'Tap × again to remove '+r.name+' and its scan.')) return; gone_(r); nameAll(); keep(); draw()},
+empty(_,__,b){if(S.rows.some(r=>r.h)&&!sure(b)) return; [...S.rows].forEach(gone_); keep(); draw()},
+go(){A.queue(S.rows.filter(r=>r.at==='new'))}, scan(_,r){A.queue([r])},
+queue(L){const b=(S.rows.find(live)||{}).b||uid(); L.forEach(r=>{r.at='wait'; r.b=b; r.tries=0; r.error=r.detail=null; r.head=S.opts.head}); keep(); draw(); navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{}); return work()},
+stop(_,r){if(r.at==='run') halt(); else if(r.at==='wait') r.at=r.h?'done':'new'; keep(); draw()},
+part(id){D.tab=id; tools()}, take(id){if(!D.good) return; D.r.pick[D.tab]=id||null; D.G&&D.G.calm(); tools(); place()},
+turn(a){D.G&&D.G.turn(+a); D.touched=true; foot()}, wear(){S.band=!S.band; D.G.wear(S.band); band(); keep()},
+make(){const r=D.r; if(!D.good) return; if(r.file&&r.file.key===fileOf(r)) return saveFile(r); r.make={key:fileOf(r),pick:{...r.pick},light:{...r.light},eyes:S.opts.eyes}; foot(); return work()},
+nomake(){const r=D.r, on=JOB&&JOB.kind==='build'&&JOB.r===r; if(on) halt(); else delete r.make; foot()},
+async oldsave(id){const j=OLD.find(j=>j.id===id), o=await get('out',id); if(!o) return toast('This file is gone.'); give(o.iff,j.name)}, async oldaway(id,_,b){if(!sure(b)) return; OLD=OLD.filter(j=>j.id!==id); await del('out',id); await put('kv','jobs',OLD); draw()},
 async copy(){await navigator.clipboard.writeText($('#code').textContent); toast('Device code copied.')}, share(){return navigator.share({text:$('#code').textContent}).catch(()=>{})},
 async open(){const b=$('[data-act=open]'); b.disabled=true; try{await activate($('#key').value); gone=null; await start(); toast('Activated. Welcome!')}catch(e){$('#why').textContent=e.message} finally{b.disabled=false}}
 };
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]'); if(!b||b.disabled) return; const k=b.closest('[data-k]'), r=k&&S.rows.find(r=>r.k===k.dataset.k); try{await A[b.dataset.act](b.dataset.id,r,b)}catch(x){toast(x.message)}});
-document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.more')){S.open=e.target.open; keep()}},true);
-document.addEventListener('input',e=>{const t=e.target; if(t.dataset.opt){S.opts[t.dataset.opt]=t.value.replace(',','.'); keep()} if(t.dataset.set==='name'){const r=S.rows.find(r=>r.k===t.closest('[data-k]').dataset.k); r.name=t.value.replace(/\.iff$/i,'').replace(/[^\w. ()+-]+/g,'_').slice(0,60); r.named=!!r.name; keep()}});
-document.addEventListener('change',e=>{const t=e.target; if(t.id==='files'){const L=[...t.files]; t.value=''; photos(L).catch(x=>toast(x.message))} if(t.dataset.set==='name'){nameAll(); keep(); S.rows.forEach(r=>{const i=$('[data-k="'+r.k+'"] [data-set=name]'); if(i&&i.value!==r.name) i.value=r.name})}});
-addEventListener('beforeunload',e=>{if(busy) e.preventDefault()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden) return; if(busy) awake(true); if(IX&&Date.now()-looked>6e5) look()});
-let looked=0; async function look(){looked=Date.now(); const had=IX?IX.items.length:0; try{await readIndex(LOCK); tidyCache().catch(()=>{}); if(had&&IX.items.length>had&&!dlg.open) draw()}catch(e){if(e.lock){IX=null; gate(e.message)}}}
+document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.more')&&$('[data-opt]',e.target)){S.open=e.target.open; keep()}},true);
+document.addEventListener('input',e=>{const t=e.target; if(t.dataset.light) t.nextElementSibling.textContent=Math.round(t.value*100)+'%'; if(t.dataset.opt){S.opts[t.dataset.opt]=t.value; keep()} if(t.dataset.set==='name'){const r=S.rows.find(r=>r.k===t.closest('[data-k]').dataset.k); r.name=t.value.replace(/\.iff$/i,'').replace(/[^\w. ()+-]+/g,'_').slice(0,60); r.named=!!r.name; keep()}});
+document.addEventListener('change',e=>{const t=e.target; if(t.id==='files'){const L=[...t.files]; t.value=''; photos(L).catch(x=>toast(x.message))} if(t.dataset.light&&D&&D.good){D.r.light[t.dataset.light]=+t.value; tools(); place()} if(t.dataset.opt==='eyes') draw(); if(t.dataset.set==='name'){nameAll(); keep(); S.rows.forEach(r=>{const i=$('[data-k="'+r.k+'"] [data-set=name]'); if(i&&i.value!==r.name) i.value=r.name})}});
+addEventListener('beforeunload',e=>{if(JOB&&(JOB.kind==='scan'||JOB.kind==='build')) e.preventDefault()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden) return; if(JOB) awake(true); if(D&&D.lost) again3d(D); if(IX&&Date.now()-looked>6e5) look()});
+let looked=0; async function look(){looked=Date.now(); const had=IX?IX.items.length:0; try{await readIndex(LOCK); tidyCache().catch(()=>{}); if(had&&IX.items.length>had&&D){$('#tray').dataset.f=''; tools()}}catch(e){if(e.lock){IX=null; gate(e.message)}}}
 
 /* ---------- activation ---------- */
 let gone=null;
-async function gate(why){$('#nav').hidden=true; $('#bottom').hidden=true; $('#foot').style.borderTopWidth='0'; const inapp=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|; wv\)/i.test(navigator.userAgent);
+async function gate(why){if(dlg.open) dlg.close(); $('#bottom').hidden=true; $('#foot').style.borderTopWidth='0'; const inapp=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|; wv\)/i.test(navigator.userAgent);
   if(!self.crypto||!crypto.subtle||!self.indexedDB||!self.WebAssembly){$('#main').innerHTML='<div class="warn err">This browser cannot run the tool. Open the link in the newest Chrome.</div>'; return}
   if(inapp){$('#main').innerHTML='<h2>Open this page in Chrome</h2><p class="lead">You are inside the browser of another app. A key made here would not work in Chrome. Tap the menu (three dots) and choose Open in Chrome, or copy the address of this page into Chrome.</p>'; return}
   DEV=await device(); const code=await codeOf(DEV); $('#main').innerHTML='<h2>Activate this device</h2><p class="lead">Each key works on one device only, in the browser where you activate it.</p>'+(why?'<div class="warn err">'+esc(why)+'</div>':'')+'<div class="step"><h3>1. Send your device code</h3><div class="code" id="code">'+code.match(/.{1,7}/g).join('-')+'</div><div class="acts"><button class="btn main" data-act="copy">Copy code</button>'+(navigator.share?'<button class="btn" data-act="share">Share code</button>':'')+'</div>'+(CFG.contact?'<p class="small soft" style="margin-top:10px">Send it to '+(/^https:\/\//.test(CFG.contact)?'<a style="color:var(--ball)" href="'+esc(CFG.contact)+'" target="_blank" rel="noopener">'+esc(CFG.contact.replace(/^https:\/\/(www\.)?/,''))+'</a>':esc(CFG.contact))+'</p>':'')+'</div><div class="step"><h3>2. Enter the key you receive</h3><textarea class="t" id="key" aria-label="Activation key" autocomplete="off" autocapitalize="characters" spellcheck="false"></textarea><p class="small bad" id="why" style="margin:8px 0 0" role="alert"></p></div><button class="go" data-act="open">Activate</button>'}
-async function start(){await readIndex(LOCK); looked=Date.now(); tidyCache().catch(()=>{}); const u=await get('kv','ui'); if(u) S=Object.assign(S,u); J=await get('kv','jobs')||[]; TIME=await get('kv','time')||{}; J.forEach(j=>{if(j.status==='running'){j.status=j.tries>1?'failed':'waiting'; j.small=true} if(j.status==='failed'&&!j.error) j.error='The page was closed while this was being made.'}); S.rows.forEach(r=>PARTS.forEach(p=>{if(r[p]&&!item(r[p])) r[p]=null})); await urls(); S.rows=S.rows.filter(r=>URLS[r.photo]); nameAll(); draw(); if(J.some(live)) work()}
-setInterval(()=>{if(NOW) foot()},1000);
+// what an earlier version of this page kept is taken over
+function renew(r){if(r.pick) return; r.at='new'; r.pick=Object.fromEntries(PARTS.map(p=>[p,r[p]||(p!=='hair'&&r.shaved?'-':null)])); r.light={...LIGHT}; [...PARTS,'bald','shaved'].forEach(k=>delete r[k])}
+async function start(){
+  await readIndex(LOCK); looked=Date.now(); tidyCache().catch(()=>{}); const u=await get('kv','ui'); if(u) S={...S,rows:u.rows||[],open:!!u.open,band:u.band!==false,opts:{head:(u.opts||{}).head||'',eyes:(u.opts||{}).eyes||''}}; TIME=await get('kv','time')||{};
+  const L=await get('kv','jobs')||[]; OLD=L.filter(j=>j.status==='done'); S.rows.forEach(renew);
+  S.rows.forEach(r=>{delete r.make; if(r.at==='run'){r.small=true; r.at=r.tries>1?(r.h?'done':'fail'):'wait'; if(r.at!=='wait') r.error='The page was closed while this photo was scanned.'} PARTS.forEach(p=>{if(r.pick[p]&&r.pick[p]!=='-'&&!item(r.pick[p])) r.pick[p]=null})});
+  await urls(); S.rows=S.rows.filter(r=>URLS[r.photo]||r.h); if(OLD.length<L.length){L.filter(j=>j.status!=='done').forEach(j=>forget(j.photo)); put('kv','jobs',OLD).catch(()=>{})} nameAll(); keep(); draw(); work()}
+setInterval(()=>{if(NOW) foot()},500);
 (async()=>{$('#title').textContent=CFG.title; try{DB=await open_()}catch(e){return gate()} LOCK=await get('kv','lock'); if(!LOCK) return gate(); try{await start()}catch(e){if(e.lock) return gate(e.message); $('#main').innerHTML='<div class="warn err">'+esc(e.message)+'</div><button class="btn" onclick="location.reload()">Try again</button>'}})();
 </script>
 </body>
