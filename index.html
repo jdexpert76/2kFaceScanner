@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1A1B1F">
+<meta name="robots" content="noindex">
+<title>2kFaceScanner</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23FF9440'/%3E%3Cpath d='M1 16h30M16 1v30M5 5c7 6 7 16 0 22M27 5c-7 6-7 16 0 22' fill='none' stroke='%231A1B1F' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{--page:#1A1B1F;--deep:#141518;--panel:#242529;--raise:#2E3238;--line:#434852;--ink:#F0F0F5;--soft:#ABAFB8;--ball:#FF9440;--good:#62DBA6;--bad:#FF9C9C;--cond:"Roboto Condensed","sans-serif-condensed","Arial Narrow",Roboto,sans-serif}
+*{box-sizing:border-box}
+html{background:var(--page);color-scheme:dark}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.45 Roboto,system-ui,sans-serif;padding-bottom:calc(190px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2{font-family:var(--cond);font-weight:700;line-height:1.1;margin:0}
+h1{font-size:25px;padding:18px 16px 12px}
+h2{font-size:22px}
+p{margin:0}
+.soft{color:var(--soft)}
+.small{font-size:14px}
+main{max-width:760px;margin:0 auto;padding:18px 16px 0}
+nav{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid #33363D}
+nav div{max-width:760px;margin:0 auto;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px}
+nav div::-webkit-scrollbar{display:none}
+nav button{flex:none;background:none;border:0;border-bottom:4px solid transparent;padding:13px 8px 10px;color:var(--soft);font-family:var(--cond);font-size:16px;font-weight:700;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:#B4B7BE}
+.lead{margin:6px 0 18px;color:var(--soft);max-width:56ch}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.picks.one{grid-template-columns:1fr}
+.pick{position:relative;display:block;background:var(--raise);border:1px solid var(--line);border-radius:6px;padding:13px 14px;text-align:left;min-height:66px;width:100%;cursor:pointer}
+.pick b{display:block;font-family:var(--cond);font-size:19px;line-height:1.2}
+.pick span{font-size:14px;color:var(--soft)}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font-size:0}
+.pick:focus-within{outline:3px solid var(--ball);outline-offset:2px}
+.slots{display:flex;gap:4px;margin:16px 0 8px}
+.slots i{flex:1;height:7px;background:var(--raise);border-radius:2px;overflow:hidden;position:relative}
+.slots i.on{background:var(--ball)}
+.slots i.done{background:var(--good)}
+.slots i.fail{background:var(--bad)}
+.slots i u{position:absolute;inset:0;background:var(--ball);transform-origin:left;transition:transform .9s linear}
+.count{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;color:var(--soft);margin-bottom:12px}
+.link{background:none;border:0;padding:6px 0;color:var(--ball);font-weight:500;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+ol.rows{list-style:none;margin:0;padding:0}
+.row{background:var(--panel);border:1px solid #33363D;border-left:4px solid var(--line);margin-bottom:10px;padding:12px;border-radius:0 6px 6px 0}
+.row.miss{border-left-color:var(--bad)}
+.top{display:flex;gap:10px;align-items:flex-start}
+.num{font-family:var(--cond);font-weight:700;font-size:24px;line-height:1;min-width:24px;padding-top:4px;color:var(--ball)}
+.th{flex:none;width:74px;height:74px;border:1px solid var(--line);border-radius:4px;background:var(--deep) center/cover;padding:0;overflow:hidden;color:var(--soft);font-size:13px;line-height:1.2;position:relative}
+.th:not(:has(img)){padding:4px}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.mid{flex:1;min-width:0}
+label.f{display:block;font-size:13px;color:var(--soft);margin-bottom:8px}
+input.t,select{width:100%;background:var(--deep);border:1px solid var(--line);border-radius:4px;padding:9px 10px;margin-top:3px;font-size:16px;color:var(--ink);min-width:0}
+.x{flex:none;background:none;border:0;color:var(--soft);width:40px;height:40px;margin:-8px -8px 0 0;font-size:26px;line-height:1}
+.names{display:flex;gap:10px;margin-top:10px}
+.names label{flex:1;min-width:0;margin:0}
+.pieces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
+.piece{display:flex;flex-direction:column;background:none;border:0;padding:0;text-align:center;align-items:stretch;font-size:13px;color:var(--soft);min-width:0}
+.piece .th{width:100%;height:auto;aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-bottom:4px;color:var(--soft)}
+.piece.set .th{border:2px solid var(--ball)}
+.piece.set{color:var(--ink)}
+.seg{display:flex;background:var(--deep);border:1px solid var(--line);border-radius:5px;padding:3px;gap:3px;margin-top:3px}
+.seg button{flex:1;border:0;background:none;border-radius:3px;padding:9px 4px;font-size:15px;color:var(--soft);line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--ball);color:var(--deep);font-weight:700}
+.chk{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.chk input{width:22px;height:22px;accent-color:var(--ball);flex:none}
+.empty{border:1px dashed var(--line);border-radius:6px;padding:20px 16px;color:var(--soft);margin-bottom:12px}
+.warn{background:var(--panel);border-left:4px solid var(--ball);padding:12px 14px;margin-bottom:12px;border-radius:0 6px 6px 0}
+.warn.err{border-color:var(--bad)}
+details.more{border-top:1px solid var(--line);margin-top:16px}
+details.more summary{padding:14px 0;font-family:var(--cond);font-weight:700;font-size:18px;cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.iffs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 4px}
+.iffs span{background:var(--raise);border-radius:4px;padding:5px 4px 5px 10px;font-size:15px;display:inline-flex;align-items:center;gap:4px}
+.iffs button{background:none;border:0;color:var(--soft);font-size:20px;line-height:1;width:30px;height:28px}
+footer{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#17181B;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+footer>div{max-width:760px;margin:0 auto;padding:10px 16px 12px}
+.go{width:100%;border:0;border-radius:6px;background:var(--ball);color:var(--deep);font-family:var(--cond);font-weight:700;font-size:21px;padding:13px}
+.go:disabled{background:var(--raise);color:var(--soft);cursor:default}
+.dock{display:block;width:100%;background:none;border:0;text-align:left;padding:0 0 10px}
+.dock .slots{margin:0 0 8px}
+.dock .line{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:14px;color:var(--soft)}
+.dock .line b{color:var(--ink);font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pct{font-family:var(--cond);font-size:22px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.job{background:var(--panel);border:1px solid #33363D;border-radius:6px;overflow:hidden;margin-bottom:12px}
+.job .pic{display:block;width:100%;border:0;padding:0;background:var(--deep)}
+.job .pic img{display:block;width:100%;aspect-ratio:4/1;object-fit:cover}
+.job .in{padding:12px 14px}
+.job h3{margin:0;font-family:var(--cond);font-size:19px;line-height:1.2;overflow-wrap:anywhere}
+.job.wait{display:flex;align-items:center;gap:12px;padding:8px 14px;margin-bottom:8px}
+.job.wait h3{flex:1;font-size:17px}
+.job.wait .x{margin:0 -10px 0 0}
+.bar{height:12px;background:var(--deep);border-radius:3px;overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;background:var(--ball);transform-origin:left;transition:transform .9s linear}
+.acts{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin-top:8px}
+.btn{display:inline-block;background:var(--raise);border:1px solid var(--line);border-radius:5px;padding:9px 16px;text-decoration:none;color:var(--ink);font-weight:500;font-size:15px}
+.btn.main{background:var(--ball);border-color:var(--ball);color:var(--deep);font-weight:700}
+.path{overflow-wrap:anywhere}
+.bad{color:var(--bad)}
+.ok{color:var(--good)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px}
+.tile{display:flex;flex-direction:column;align-self:start;background:none;border:0;padding:0;text-align:left;font-size:13px;line-height:1.25;color:var(--soft);min-width:0;overflow-wrap:anywhere}
+.tile .th{width:100%;height:auto;aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-bottom:5px}
+.tile[aria-pressed=true] .th{outline:4px solid var(--ball);outline-offset:-4px}
+.tile[aria-pressed=true]{color:var(--ink)}
+.filters{display:flex;gap:6px;overflow-x:auto;margin:16px 0 14px;scrollbar-width:none}
+.filters button{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:7px 12px;font-size:15px;color:var(--soft)}
+.filters button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--deep);font-weight:700}
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:760px;max-height:88dvh;background:var(--page);color:var(--ink);border-radius:12px 12px 0 0;border-top:4px solid var(--ball)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.sheet{display:flex;flex-direction:column;max-height:calc(88dvh - 4px)}
+.sheet header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 10px;gap:12px}
+.sheet .x{margin:0 -8px 0 0}
+.sheet .body{overflow:auto;padding:4px 16px 16px;flex:1}
+.sheet .foot{padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #33363D;background:#17181B}
+.body img.big{display:block;width:100%;border-radius:4px;margin-bottom:6px}
+.toast{position:fixed;inset:14px 16px auto;z-index:30;width:auto;border:0;max-width:728px;margin:0 auto;background:var(--ink);color:var(--deep);border-radius:6px;padding:12px 14px;font-weight:500;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.toast .bar{background:#CFD1D6;margin:8px 0 2px;height:8px}
+dialog.full{height:100dvh;max-height:100dvh;border-radius:0;border-top:0;max-width:none}
+.full .sheet{height:100dvh;max-height:none}
+.full .foot .acts,.full .foot .views{max-width:728px;margin-left:auto;margin-right:auto}
+.stage3{flex:1;min-height:0;position:relative;background:radial-gradient(ellipse at 50% 52%,#33363C 0,#2A2C31 45%,#212226 100%)}
+.stage3 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+.stage3 p{position:absolute;left:16px;right:16px;bottom:12px;text-align:center;color:var(--soft);pointer-events:none}
+.views{display:flex;gap:6px;margin-bottom:10px}
+.views button{flex:1;background:var(--raise);border:1px solid var(--line);border-radius:4px;padding:10px 2px;font-size:14px;color:var(--ink);line-height:1.15}
+.views button[aria-pressed=true]{background:var(--ball);border-color:var(--ball);color:var(--deep);font-weight:700}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.step{margin:0 0 22px}
+.step h3{font-family:var(--cond);font-size:20px;margin:0 0 8px}
+.code{font:500 17px/1.5 ui-monospace,"Roboto Mono",monospace;background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-wrap:anywhere;letter-spacing:.04em;user-select:all}
+textarea.t{width:100%;background:var(--deep);border:1px solid var(--line);border-radius:6px;padding:12px 14px;color:var(--ink);font:500 17px/1.5 ui-monospace,"Roboto Mono",monospace;letter-spacing:.04em;min-height:84px;resize:vertical;text-transform:uppercase}
+.tile{position:relative}
+.new{position:absolute;left:6px;top:6px;background:var(--ball);color:var(--deep);font-size:12px;font-weight:700;border-radius:3px;padding:1px 6px}
+.th img{opacity:1;transition:opacity .2s}
+.th img:not([src]){opacity:0}
+</style>
+</head>
+<body>
+<h1 id="title"></h1>
+<nav id="nav" hidden><div role="tablist" id="tabs"></div></nav>
+<main id="main"></main>
+<footer id="foot" style="border-top-width:0"><div id="bottom" hidden><div id="dock" class="dock" role="button" tabindex="0" data-act="tab" data-id="done" aria-label="Show results" hidden></div><div id="run"></div></div></footer>
+<dialog id="dlg"></dialog>
+<div id="toast" class="toast" role="status" popover="manual" hidden></div>
+<script>
+'use strict';
+const CFG={"title": "2kFaceScanner", "contact": "https://m.me/jeremydiaz.linda.9", "owner": "BMGLhTeoklCVGiQ3Ry6fDXwpX8KHM30GnNanU560OPoIZViklz/tGMdYr5bv2qaZ30GN1MZKroYP56sQf7SfJB0=", "py": "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"};
+const $=(q,e=document)=>e.querySelector(q), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MOST=10, PARTS=['hair','beard','goatee','moustache'], NAME={hair:'Hair',beard:'Beard',goatee:'Goatee',moustache:'Moustache'}, DEBUG=location.hash==='#details';
+let tt; function toast(t){const e=$('#toast'); e.textContent=t; e.hidden=false; if(e.showPopover){try{e.hidePopover()}catch(x){} try{e.showPopover()}catch(x){}} clearTimeout(tt); tt=setTimeout(()=>{e.hidden=true; try{e.hidePopover()}catch(x){}},4200)}
+const natural=(a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:'base'}), stem=n=>n.replace(/\.[^.]+$/,''), uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+
+/* ---------- what stays on this device ---------- */
+let DB; const open_=()=>new Promise((ok,no)=>{const r=indexedDB.open('cyberface-maker',1); r.onupgradeneeded=()=>['kv','photo','out'].forEach(n=>r.result.createObjectStore(n)); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error)});
+const db=(store,mode,f)=>new Promise((ok,no)=>{const t=DB.transaction(store,mode), r=f(t.objectStore(store)); t.oncomplete=()=>ok(r&&r.result); t.onerror=t.onabort=()=>no(t.error||r&&r.error)});
+const get=(s,k)=>db(s,'readonly',o=>o.get(k)), put=(s,k,v)=>db(s,'readwrite',o=>o.put(v,k)), del=(s,k)=>db(s,'readwrite',o=>o.delete(k));
+
+/* ---------- locks ---------- */
+const C=()=>crypto.subtle, enc=new TextEncoder(), B32='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const cat=(...a)=>{const r=new Uint8Array(a.reduce((n,x)=>n+x.length,0)); let o=0; for(const x of a){r.set(x,o); o+=x.length} return r};
+function b32(b){let n=0n; for(const x of b) n=n*256n+BigInt(x); const k=Math.ceil(b.length*8/5); n<<=BigInt(k*5-b.length*8); let t=''; for(let i=k-1;i>=0;i--) t+=B32[Number((n>>BigInt(5*i))&31n)]; return t}
+function un32(t,size){t=[...t.toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1')].filter(c=>B32.includes(c)); if(t.length!==Math.ceil(size*8/5)) return null; let n=0n; for(const c of t) n=n*32n+BigInt(B32.indexOf(c)); n>>=BigInt(t.length*5-size*8); const r=new Uint8Array(size); for(let i=size-1;i>=0;i--){r[i]=Number(n&255n); n>>=8n} return r}
+async function hmac(k,...m){const q=await C().importKey('raw',k,{name:'HMAC',hash:'SHA-256'},false,['sign']); return new Uint8Array(await C().sign('HMAC',q,cat(...m)))}
+async function device(){                       // a pair of keys made here; the secret half can never leave this browser
+  let d=await get('kv','device'); if(d) return d; const k=await C().generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveBits']), r=new Uint8Array(await C().exportKey('raw',k.publicKey)); d={key:k.privateKey,pub:cat(new Uint8Array([2+(r[64]&1)]),r.slice(1,33))}; await put('kv','device',d); return d}
+async function codeOf(d){const h=new Uint8Array(await C().digest('SHA-256',cat(enc.encode('device'),d.pub))); return b32(cat(d.pub,h.slice(0,2)))}
+async function activate(text){
+  const b=un32(text,26); if(!b) throw Error('This key is not complete. Copy the whole key, all 42 letters and numbers.');
+  const d=await device(), o=await C().importKey('raw',Uint8Array.from(atob(CFG.owner),c=>c.charCodeAt(0)),{name:'ECDH',namedCurve:'P-256'},false,[]), z=new Uint8Array(await C().deriveBits({name:'ECDH',public:o},d.key,256)), ct=b.slice(0,18), t=await hmac(z,enc.encode('tag'),d.pub,ct);
+  if(!b.slice(18).every((x,i)=>x===t[i])) throw Error('This key belongs to another device or browser. Send the device code shown above to get a key for this one.');
+  const s=await hmac(z,enc.encode('stream'),d.pub), p=ct.map((x,i)=>x^s[i]), ck=p.slice(0,16), e=await hmac(ck,enc.encode('enc')), m=await hmac(ck,enc.encode('mac'));
+  const L={enc:await C().importKey('raw',e.slice(0,16),{name:'AES-CTR'},false,['decrypt']),mac:await C().importKey('raw',m,{name:'HMAC',hash:'SHA-256'},false,['verify']),end:p[16]*256+p[17]}; ck.fill(0); p.fill(0);
+  await readIndex(L); await put('kv','lock',L); LOCK=L}
+async function openFile(L,label,x){const iv=x.slice(4,20), c=x.subarray(20,x.length-32), ok=String.fromCharCode(...x.slice(0,4))==='CFX1'&&await C().verify('HMAC',L.mac,x.slice(x.length-32),cat(enc.encode(label),iv,c)); if(!ok) throw Error('locked'); return new Uint8Array(await C().decrypt({name:'AES-CTR',counter:iv,length:64},L.enc,c))}
+
+/* ---------- the files of the site ---------- */
+let LOCK=null, DEV=null, IX=null;
+async function readIndex(L){
+  let r; try{r=await fetch('data/index.bin?'+Date.now(),{cache:'no-store'})}catch(e){throw Error('No internet connection.')} if(!r.ok) throw Error('The tool could not be loaded ('+r.status+'). Try again later.');
+  let t; try{t=await openFile(L,'index',new Uint8Array(await r.arrayBuffer()))}catch(e){const x=Error('This key no longer opens the tool. Ask for a new one.'); x.lock=true; throw x}
+  const ix=JSON.parse(new TextDecoder().decode(t)), h=await C().digest('SHA-256',(await device()).pub), me=Array.from(new Uint8Array(h).slice(0,8),b=>b.toString(16).padStart(2,'0')).join('');
+  if((ix.blocked||[]).includes(me)){const x=Error('This device was blocked by the owner of the tool.'); x.lock=true; throw x}
+  if(L.end&&Date.now()/864e5-20454>L.end){const x=Error('The time of this key is over. Ask for a new one.'); x.lock=true; throw x} IX=ix; return ix}
+async function file(n,tell){                    // fetched once, kept locked on this device, opened only when used
+  const u='data/'+n+'.bin', ch=self.caches?await caches.open('cyberface-data').catch(()=>null):null; let r=ch&&await ch.match(u).catch(()=>null), b;
+  if(r){b=new Uint8Array(await r.arrayBuffer()); tell&&tell(b.length)} else{
+    try{r=await fetch(u)}catch(e){throw Error('The internet connection was lost. Try again.')} if(!r.ok) throw Error('A file could not be loaded ('+r.status+'). Try again later.');
+    const q=[], rd=r.body.getReader(); let k=0; for(;;){const {done,value}=await rd.read(); if(done) break; q.push(value); k+=value.length; tell&&tell(k)} b=cat(...q); if(ch) ch.put(u,new Response(b)).catch(()=>{})}
+  try{return await openFile(LOCK,n,b)}catch(e){ch&&ch.delete(u); throw Error('A file arrived damaged. Try again.')}}
+async function tidyCache(){if(!self.caches||!IX) return; const keep=new Set([...IX.core,...IX.items.flatMap(x=>[x.f,...Object.values(x.p)])].map(x=>x.n)), ch=await caches.open('cyberface-data'); for(const k of await ch.keys()) if(!keep.has(k.url.split('/').pop().replace('.bin',''))) ch.delete(k)}
+const PIC=new Map(); function picture(id,part){const x=item(id), p=x&&(x.p[part]||Object.values(x.p)[0]); if(!p) return Promise.resolve(''); if(!PIC.has(p.n)) PIC.set(p.n,file(p.n).then(b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))).catch(()=>{PIC.delete(p.n); return ''})); return PIC.get(p.n)}
+const seeing=new IntersectionObserver(L=>L.forEach(e=>{if(!e.isIntersecting) return; seeing.unobserve(e.target); picture(e.target.dataset.pic,e.target.dataset.part).then(u=>{if(u) e.target.src=u})}),{rootMargin:'300px'});
+const pics=()=>document.querySelectorAll('img[data-pic]:not([src])').forEach(i=>seeing.observe(i));
+const item=id=>IX&&IX.items.find(x=>x.id===id);
+
+/* ---------- players ---------- */
+let S={tab:'make',rows:[],opts:{hair_light:'0.6',beard_light:'0.6'},open:false}, J=[], TIME={}, URLS={};
+const keep=()=>put('kv','ui',S).catch(()=>{}), keepJobs=()=>put('kv','jobs',J).catch(()=>{});
+function nameAll(){const used={}; S.rows.forEach(r=>{if(r.named) used[(r.name||'').toLowerCase()]=1}); S.rows.forEach((r,i)=>{if(r.named) return; let k='PNG_'+(i+1),n=i+1; while(used[k.toLowerCase()]) k='PNG_'+(++n); used[k.toLowerCase()]=1; r.name=k})}
+async function photos(list){
+  let L=[...list].sort((a,b)=>natural(a.name,b.name)); const room=MOST-S.rows.length; if(!room) return toast('There are already '+MOST+' players. Remove one first.');
+  const left=Math.max(0,L.length-room); let bad=0; for(const f of L.slice(0,room)){try{const b=await createImageBitmap(f); b.close(); const id=uid(); await put('photo',id,new Blob([await f.arrayBuffer()],{type:f.type})); URLS[id]=URL.createObjectURL(f); S.rows.push({k:uid(),photo:id})}catch(e){bad++}}
+  nameAll(); keep(); draw(); if(bad) toast(bad+(bad>1?' files are not pictures this tool can read.':' file is not a picture this tool can read.')); else if(left) toast('Only '+MOST+' fit in one go. '+left+(left>1?' photos were':' photo was')+' left out.')}
+async function urls(){for(const r of S.rows) if(!URLS[r.photo]){const b=await get('photo',r.photo); if(b) URLS[r.photo]=URL.createObjectURL(b)}}
+function forget(id){if(S.rows.some(r=>r.photo===id)||J.some(j=>live(j)&&j.photo===id)) return; del('photo',id).catch(()=>{}); if(URLS[id]){URL.revokeObjectURL(URLS[id]); delete URLS[id]}}
+
+/* ---------- the engine: Python in a worker of this browser ---------- */
+const WORKER=`let py=null; const line=s=>{s=String(s); postMessage({t:'line',s})};
+onmessage=async e=>{const m=e.data; try{
+ if(m.t==='boot'){const {loadPyodide}=await import(m.py+'pyodide.mjs'); py=await loadPyodide({indexURL:m.py,stdout:line,stderr:line}); postMessage({t:'at',k:'libs'}); await py.loadPackage(['numpy','scipy','pillow'],{messageCallback:()=>{},errorCallback:line}); postMessage({t:'at',k:'core'});}
+ if(m.t==='core'){py.FS.writeFile('/cf_core.zip',m.zip); m.zip=null; await py.runPythonAsync("import zipfile,os,sys\\nos.makedirs('/cf_app',exist_ok=True)\\nzipfile.ZipFile('/cf_core.zip').extractall('/cf_app')\\nos.remove('/cf_core.zip')\\nsys.path.insert(0,'/cf_app')\\nimport cf_driver"); postMessage({t:'ready'})}
+ if(m.t==='job'){const F=py.FS; try{F.mkdir('/cf_in')}catch(x){} for(const [n,b] of m.files) F.writeFile('/cf_in/'+n,b); py.globals.set('CF_JOB',JSON.stringify(m.job)); const r=JSON.parse(await py.runPythonAsync('cf_driver.make(CF_JOB)')); for(const [n] of m.files){try{F.unlink('/cf_in/'+n)}catch(x){}}
+  let iff=null,model=null; if(r.ok){iff=F.readFile(r.iff); if(r.model) model=F.readFile(r.model)} let heap=0; try{heap=py._module.HEAP8.length}catch(x){} postMessage({t:'done',r,iff,model,heap},[iff&&iff.buffer,model&&model.buffer].filter(Boolean))}
+}catch(x){postMessage({t:'dead',e:String(x&&x.message||x)})}};`;
+let W=null, WAIT=null, STATE='', HEAP=0, LINES=[];
+function kill(why){if(W) W.terminate(); W=null; STATE=''; const w=WAIT; WAIT=null; if(w) w.no(Error(why))}
+const ask=(msg,move,until)=>new Promise((ok,no)=>{WAIT={ok,no,until}; W.postMessage(msg,move||[])});
+function heard(e){const m=e.data; if(m.t==='line'){LINES.push(m.s); if(LINES.length>80) LINES.shift(); return stageOf(m.s)} if(m.t==='at') return m.k==='libs'?enter('libs'):WAIT&&WAIT.ok(); if(m.t==='dead') return kill(m.e); if(WAIT){const w=WAIT; WAIT=null; if(m.heap) HEAP=m.heap; w.ok(m)}}
+async function engine(){
+  if(W&&STATE==='ready') return; if(W) kill('again'); W=new Worker(URL.createObjectURL(new Blob([WORKER],{type:'text/javascript'})),{type:'module'}); W.onmessage=heard; W.onerror=e=>{e.preventDefault&&e.preventDefault(); kill(e.message||'The tools could not start.')};
+  enter('load'); const all=IX.core.reduce((s,x)=>s+x.s,0), got=IX.core.map(()=>0); NOW.part=0;
+  const parts=Promise.all(IX.core.map((x,i)=>file(x.n,k=>{got[i]=k; if(NOW) NOW.part=Math.min(1,got.reduce((a,b)=>a+b,0)/all)}))); parts.catch(()=>{});
+  await ask({t:'boot',py:CFG.py}); const zip=cat(...await parts); NOW.part=null; enter('start'); await ask({t:'core',zip},[zip.buffer]); STATE='ready'}
+
+/* ---------- progress ---------- */
+const STAGE=[['load','Loading the tools',25],['libs','Loading the tools',25],['start','Starting the tools',10],['s1','Reading the photo',26],['s2','Shaping the head',34],['s3','Painting the face',18],['s4','Placing the hairline',4],['s5','Packing the head',2],['p1','Opening the 2K20 file',1],['p3','Matching the heads',2],['p4','Building the head',2],['p5','Eyes, mouth and lashes',1],['p6','Placing hair and facial hair',2],['p7','Writing the model',2],['p8','Writing the textures',6],['view','Preparing the 3D view',3]];
+let NOW=null; const live=j=>j.status==='waiting'||j.status==='running';
+const sec=(k,w)=>TIME[k]||w*(TIME.speed||6), boot=k=>k==='load'||k==='libs'||k==='start';
+function enter(k){if(!NOW||NOW.key===k||!STAGE.some(x=>x[0]===k)) return; const t=performance.now(); if(NOW.key) NOW.took[NOW.key]=(NOW.took[NOW.key]||0)+(t-NOW.since)/1000; NOW.key=k; NOW.since=t}
+function stageOf(s){let m; if(m=/^\[scan (\d)\/5\]/.exec(s)) enter('s'+m[1]); else if(m=/^\[(\d)\/8\]/.exec(s)) enter('p'+m[1]); else if(/^\[view\]/.test(s)) enter('view')}
+function progress(){if(!NOW) return [0,0]; const L=STAGE.filter(x=>NOW.cold||!boot(x[0])), k=L.findIndex(x=>x[0]===NOW.key), T=L.map(x=>sec(x[0],x[2])), all=T.reduce((a,b)=>a+b,0), t=(performance.now()-NOW.since)/1000; if(k<0) return [0,all]; let p=t/Math.max(T[k],.1); p=p<1?p*.9:.9+.09*(1-Math.exp(1-p)); if(NOW.key==='load'&&NOW.part!=null) p=Math.max(Math.min(p,NOW.part+.1),NOW.part*.9);
+  return [Math.min(.99,(T.slice(0,k).reduce((a,b)=>a+b,0)+T[k]*p)/all),Math.max(1,T.slice(k+1).reduce((a,b)=>a+b,0)+Math.max(T[k]-t,T[k]*.1))]}
+function learn(){let a=0,b=0; for(const [k,,w] of STAGE) if(NOW.took[k]){TIME[k]=TIME[k]?.6*TIME[k]+.4*NOW.took[k]:NOW.took[k]; if(!boot(k)){a+=NOW.took[k]; b+=w}} if(b) TIME.speed=a/b; put('kv','time',TIME).catch(()=>{})}
+const one=()=>STAGE.filter(x=>!boot(x[0])).reduce((s,x)=>s+sec(x[0],x[2]),0);
+
+/* ---------- the work, one player after the other ---------- */
+let busy=false, AWAKE=null; async function awake(on){try{if(on&&!AWAKE&&navigator.wakeLock){AWAKE=await navigator.wakeLock.request('screen'); AWAKE.onrelease=()=>AWAKE=null} if(!on&&AWAKE){await AWAKE.release(); AWAKE=null}}catch(e){AWAKE=null}}
+async function work(){
+  if(busy) return; busy=true; awake(true); let j;
+  while(j=J.find(j=>j.status==='waiting')){
+    j.status='running'; j.tries=(j.tries||0)+1; j.error=null; const t0=Date.now(); NOW={key:null,since:performance.now(),took:{},cold:!(W&&STATE==='ready')}; LINES=[]; keepJobs(); draw();
+    try{
+      await engine(); enter('s1'); const ph=await get('photo',j.photo); if(!ph) throw Error('The photo is gone. Add it again.'); const files=[['photo',new Uint8Array(await ph.arrayBuffer())]], P={};
+      for(const k of PARTS) if(j.pick[k]){const x=item(j.pick[k]); if(!x) throw Error('This hair is no longer offered. Choose another one.'); const n=x.id+'.zip'; if(!files.some(f=>f[0]===n)) files.push([n,await file(x.f.n)]); P[k]='/cf_in/'+n}
+      const m=await ask({t:'job',files,job:{name:j.name,photo:'/cf_in/photo',base:'/cf_app/base.iff',hair:P.hair,parts:{beard:P.beard,goatee:P.goatee,moustache:P.moustache},bald:j.bald,shaved:j.shaved,small:!!j.small,opts:j.opts}},files.map(f=>f[1].buffer));
+      if(!m.r.ok){j.detail=m.r.detail; if(m.r.memory) throw Error('memory'); throw Error(m.r.error)}
+      enter('end'); NOW.took[NOW.key]=(NOW.took[NOW.key]||0)+(performance.now()-NOW.since)/1000; await put('out',j.id,{iff:new Blob([m.iff]),model:m.model?m.model.buffer:null}); j.size=m.iff.length; j.model=!!m.model; j.status='done'; learn(); if(m.model) j.thumb=await strip(m.model.buffer).catch(()=>null); if(HEAP>1.9e9) kill('big')
+    }catch(e){if(j.status==='stopped'){} else if(!/^[A-Z].*\.$/.test(e.message)||/^(RuntimeError|memory|big)/.test(e.message)){j.detail=(j.detail||'')+'\n'+e.message+'\n'+LINES.slice(-12).join('\n'); kill('again'); if(j.tries<2){j.status='waiting'; j.small=true} else{j.status='failed'; j.error=/memory|alloc|unreachable|grow/i.test(e.message)?'This device ran out of memory. Close other tabs and apps, then try again.':'The tools stopped on this device. Use the newest Chrome, close other tabs and try again.'}} else{j.status='failed'; j.error=e.message}}
+    j.spent=(Date.now()-t0)/1000; NOW=null; if(!live(j)) forget(j.photo); const old=J.filter(x=>x.status==='done'); for(const x of old.slice(0,Math.max(0,old.length-30))){J=J.filter(y=>y!==x); del('out',x.id).catch(()=>{})} keepJobs(); if(!dlg.open) draw(); else foot()}
+  busy=false; awake(false); foot()}
+async function strip(buf){const c=document.createElement('canvas'), v=viewer(c,buf,true); await v.ready; const o=document.createElement('canvas'); o.width=960; o.height=240; const x=o.getContext('2d'); x.fillStyle='#2A2C31'; x.fillRect(0,0,960,240); [0,.6,1.5708,3.1416].forEach((a,i)=>{v.at(a,480,480); x.drawImage(c,i*240,0,240,240)}); v.end(); return o.toDataURL('image/jpeg',.88)}
+
+/* ---------- drawing the page ---------- */
+const slots=n=>'<div class="slots" aria-hidden="true">'+Array.from({length:MOST},(_,i)=>'<i'+(i<n?' class="on"':'')+'></i>').join('')+'</div>';
+const sel=(k,l,L)=>'<label class="f">'+l+'<select data-opt="'+k+'">'+L.map(([v,t])=>'<option value="'+v+'"'+(v===(S.opts[k]||'')?' selected':'')+'>'+t+'</option>').join('')+'</select></label>', num=(k,l,ph)=>'<label class="f">'+l+'<input class="t" inputmode="decimal" data-opt="'+k+'" value="'+esc(S.opts[k])+'" placeholder="'+ph+'"></label>';
+const face=(id,part)=>'<img alt="" data-pic="'+id+'" data-part="'+part+'">';
+const V={
+make(){const L=S.rows; return '<p class="lead" style="margin-top:0">The face comes from your photo. Choose hair, beard, goatee and moustache for each player. Everything is made on your own device.</p><div class="picks one"><label class="pick"><b>Choose photos</b><span>One sheet for each player, up to ten</span><input type="file" id="files" multiple accept="image/*"></label></div>'+
+  (L.length?slots(L.length)+'<div class="count"><span>'+L.length+' of '+MOST+' players</span><button class="link" data-act="empty">Remove all</button></div><ol class="rows">'+L.map((r,i)=>'<li class="row" data-k="'+r.k+'"><div class="top"><span class="num">'+(i+1)+'</span><span class="th"><img src="'+(URLS[r.photo]||'')+'" alt="Photo of player '+(i+1)+'"></span><div class="mid"><label class="f">File name<input class="t" data-set="name" value="'+esc(r.name)+'" autocapitalize="characters" autocomplete="off" spellcheck="false"></label></div><button class="x" data-act="drop" aria-label="Remove player '+(i+1)+'">×</button></div><div class="pieces">'+PARTS.map(p=>'<button class="piece'+(r[p]?' set':'')+'" data-act="piece" data-id="'+p+'"><span class="th">'+(r[p]?face(r[p],p):(p==='hair'?r.bald:r.shaved)?'None':'From photo')+'</span>'+NAME[p]+'</button>').join('')+'</div></li>').join('')+'</ol><p class="small soft">Name the file PNG and the ID of the player, for example PNG2177.</p>':'<div class="empty">Choose photos to begin. A sheet with front, 3/4, side and back views gives the best likeness. With one photo you can pick several hairs and get one file for each.</div>')+
+  '<details class="more"'+(S.open?' open':'')+'><summary>Options</summary><div class="two">'+num('hair_light','Hair brightness','0.6')+num('beard_light','Facial hair brightness','0.6')+sel('eyes','Eyes',[['','Automatic'],['larawan','Iris from the photo'],['laro','Eyes of the game']])+sel('head','Head in the photo',[['','Automatic'],['bald','Bald or shaved'],['hair','Has hair']])+num('skin_light','Skin brightness','1')+'</div></details>'},
+done(){const at=j=>j.status==='waiting'?1:live(j)?0:2, L=[...J.filter(j=>!at(j)),...J.filter(j=>at(j)===1),...J.filter(j=>at(j)===2).reverse()]; return '<h2>Results</h2><p class="lead">Finished files stay on this device until you delete them.</p>'+(L.length?'<div class="acts" style="margin:0 0 14px">'+(J.some(live)?'<button class="link" data-act="stopall">Stop all</button>':'')+(J.some(j=>!live(j))?'<button class="link" data-act="clear">Delete finished</button>':'')+'</div>'+L.map(card).join(''):'<div class="empty">Nothing made yet. Finished files appear here, with a 3D view and a download button.</div>')}
+};
+function card(j){let h=''; if(j.status==='waiting') return '<article class="job wait"><h3>'+esc(j.name)+'.IFF</h3><span class="small soft">Waiting</span><button class="x" data-act="stop" data-id="'+j.id+'" aria-label="Stop '+esc(j.name)+'">×</button></article>';
+  if(j.thumb) h+='<button class="pic" data-act="see" data-id="'+j.id+'" aria-label="Open '+esc(j.name)+' in 3D"><img src="'+j.thumb+'" alt="Finished head from four sides"></button>'; h+='<div class="in"><h3>'+esc(j.name)+'.IFF</h3>';
+  if(j.status==='running') h+='<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="'+esc(j.name)+'"><i id="bar"></i></div><div class="small soft" style="display:flex;justify-content:space-between;gap:12px"><span id="stage"></span><span id="pc"></span></div>';
+  if(j.status==='stopped') h+='<p class="small soft">Stopped</p>'; if(j.status==='failed') h+='<p class="small bad">'+esc(j.error)+'</p>'+(DEBUG?'<pre>'+esc(j.detail)+'</pre>':''); if(j.status==='done') h+='<p class="small soft">'+(j.size/1048576).toFixed(1)+' MB, finished in '+(j.spent<90?Math.round(j.spent)+' s':Math.round(j.spent/60)+' min')+'</p>';
+  return '<article class="job">'+h+'<div class="acts">'+(j.status==='done'?(j.model?'<button class="btn main" data-act="see" data-id="'+j.id+'">3D view</button>':'')+'<button class="btn" data-act="save" data-id="'+j.id+'">Download</button>':'')+(live(j)?'<button class="link" data-act="stop" data-id="'+j.id+'">Stop</button>':'')+(j.status==='failed'||j.status==='stopped'?'<button class="btn" data-act="again" data-id="'+j.id+'">Try again</button>':'')+(live(j)?'':'<button class="link" data-act="away" data-id="'+j.id+'">Delete</button>')+'</div></div></article>'}
+const mins=s=>s<50?'less than a minute left':'about '+(s<5400?Math.max(1,Math.round(s/60))+' min':(s/3600).toFixed(1)+' h')+' left';
+function foot(){const L=batch(), now=J.find(j=>j.status==='running'), dn=L.filter(j=>!live(j)).length, [f,left]=progress(); let h='';
+  if(now){const all=(dn+f)/L.length, rest=left+J.filter(j=>j.status==='waiting').length*one(), st=(STAGE.find(x=>x[0]===(NOW&&NOW.key))||['','Starting'])[1]; h+='<div class="slots">'+L.map(j=>'<i class="'+({done:'done',failed:'fail',stopped:'fail'}[j.status]||'')+'">'+(j===now?'<u style="transform:scaleX('+f+')"></u>':'')+'</i>').join('')+'</div><div class="line"><b>'+st+(L.length>1?' ('+Math.min(dn+1,L.length)+' of '+L.length+')':'')+'</b><span class="pct">'+Math.round(all*100)+'%</span></div><div class="line"><span>Keep this page open</span><span style="flex:none">'+mins(rest)+'</span></div>';
+    const b=$('#bar'); if(b){b.style.transform='scaleX('+f+')'; $('#stage').textContent=st; $('#pc').textContent=Math.round(f*100)+'%'} document.title=Math.round(all*100)+'% '+CFG.title} else document.title=CFG.title;
+  fill('#dock',h); h=''; if(S.tab==='make'&&IX){const n=S.rows.length; h+='<button class="go" data-act="go"'+(n?'':' disabled')+'>'+(n?'Make '+n+(n>1?' files':' file'):'Choose a photo first')+'</button>'}
+  fill('#run',h); const none=$('#dock').hidden&&$('#run').hidden; $('#bottom').hidden=none; $('#foot').style.borderTopWidth=none?'0':''}
+// only what changed is drawn again, so that a tap never lands on a button that was just replaced
+function fill(q,h){const e=$(q); if(e.dataset.h!==h){e.dataset.h=h; e.innerHTML=h} e.hidden=!h}
+const batch=()=>{const B=new Set(J.filter(live).map(j=>j.batch)); return J.filter(j=>B.has(j.batch))};
+function draw(){const y=scrollY; $('#nav').hidden=!IX; if(!IX) return; const n=J.filter(j=>j.status==='done').length; $('#tabs').innerHTML=[['make','Make'],['done','Results'+(n?' ('+n+')':'')]].map(([k,t])=>'<button role="tab" data-act="tab" data-id="'+k+'" aria-selected="'+(S.tab===k)+'">'+t+'</button>').join(''); $('#main').innerHTML=V[S.tab](); foot(); pics(); scrollTo(0,y)}
+
+/* ---------- sheets ---------- */
+const dlg=$('#dlg'); let P=null;
+function sheet(title,body,ft){if(G){G.end(); G=null} dlg.className=''; dlg.innerHTML='<div class="sheet"><header><h2>'+title+'</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="body">'+body+'</div><div class="foot">'+ft+'</div></div>'; if(!dlg.open) dlg.showModal(); pics()}
+dlg.addEventListener('click',e=>{if(e.target===dlg) dlg.close()}); dlg.addEventListener('close',()=>{if(G){G.end(); G=null} dlg.className=''; dlg.innerHTML=''; draw()});
+function picker(){const f=P.part, L=IX.items.filter(x=>x.p[f]), fresh=Date.now()/864e5-14, none=f==='hair'?'No hair':'No facial hair', t=NAME[f], many=P.got.length>1, sc=$('.body',dlg), y=sc&&dlg.open?sc.scrollTop:0;
+  sheet(t,(f==='hair'?'<p class="soft small" style="margin-bottom:12px">Pick several to get one file for each hair.</p>':'')+'<div class="grid"><button class="tile" data-act="take" data-id="" aria-label="'+t+' from the photo" aria-pressed="'+(!P.got.length&&!P.none)+'"><span class="th">From photo</span></button><button class="tile" data-act="take" data-id="-" aria-label="'+none+'" aria-pressed="'+!!P.none+'"><span class="th">'+none+'</span></button>'+L.map((x,i)=>'<button class="tile" data-act="take" data-id="'+x.id+'" aria-label="'+t+' '+(i+1)+'" aria-pressed="'+P.got.includes(x.id)+'"><span class="th">'+face(x.id,f)+'</span>'+(x.at>fresh?'<span class="new">New</span>':'')+'</button>').join('')+'</div>',
+    (!many&&S.rows.length>1?'<label class="chk"><input type="checkbox" id="all"'+(P.all?' checked':'')+'>Use for all '+S.rows.length+' players</label>':'')+'<button class="go" data-act="use">'+(many?'Make '+P.got.length+' players':'Use '+t.toLowerCase())+'</button>'); const b=$('.body',dlg); b.scrollTop=y}
+const VS=`#version 300 es
+in vec3 p,m; in vec2 u; uniform mat4 V; uniform mat3 R; uniform vec3 C; out vec3 N,Q,W; out vec2 U;
+void main(){W=p; Q=R*(p-C); N=R*m; U=u; gl_Position=V*vec4(p,1.);}`;
+const FS=`#version 300 es
+precision highp float; in vec3 N,Q,W; in vec2 U; uniform sampler2D A,B,O; uniform int K; uniform vec3 X; uniform float D; out vec4 c;
+vec3 lin(vec3 x){return pow(x,vec3(2.2));}
+void main(){vec4 t=texture(A,U); float a=K==2||K==3?t.a:1.; if(K==2){a=clamp((a-.5)/max(fwidth(a),.08)+.5,0.,1.); if(X.z>.5?a<.02||a>.98:a<.98) discard;}
+ vec3 n=normalize(N), v=normalize(vec3(0.,0.,D)-Q); if(!gl_FrontFacing) n=-n;
+ if(X.x>.5){vec2 b=texture(B,U).xy*2.-1.; vec3 dx=dFdx(Q),dy=dFdy(Q); vec2 ux=dFdx(U),uy=dFdy(U); vec3 q=cross(dy,n),r=cross(n,dx); vec3 T=q*ux.x+r*uy.x,S=q*ux.y+r*uy.y; float i=inversesqrt(max(max(dot(T,T),dot(S,S)),1e-12)); n=normalize(n+(T*b.x+S*b.y)*i*(gl_FrontFacing?1.:-1.)*.9);}
+ float o=X.y>.5?pow(texture(O,U).r,1.4):1.; vec3 k=lin(t.rgb); if(K==0&&X.x<.5&&W.y<4.&&W.y>-42.&&abs(W.x)<25.) k=vec3(.012,.016,.035);
+ vec3 L1=normalize(vec3(-.45,.55,.75)),L2=normalize(vec3(.8,.15,.45)),L3=normalize(vec3(.2,.5,-.9)); float w=K==2?.45:.18;
+ float d1=clamp((dot(n,L1)+w)/(1.+w),0.,1.),d2=clamp((dot(n,L2)+w)/(1.+w),0.,1.),d3=clamp(dot(n,L3),0.,1.); vec3 h=normalize(L1+v);
+ float g=K==1?90.:K==2?18.:22., z=K==1?.55:K==2?.03:.05; vec3 e=k*(vec3(1.34,1.27,1.20)*d1+vec3(.34,.40,.52)*d2+vec3(.30,.34,.42)*d3*.6+(vec3(.34,.37,.44)+.12*n.y)*o)+z*pow(max(dot(n,h),0.),g)*(K==1?1.:o);
+ if(!gl_FrontFacing&&K==0) e*=.25; if(K==3) e=k; e=e/(1.+.18*e); c=vec4(pow(e,vec3(1./2.2))*a,a);}`;
+let G=null;
+function viewer(cv,buf,still){
+  const gl=cv.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true}); if(!gl) throw Error('This browser cannot show the 3D view. Use Chrome.');
+  const dv=new DataView(buf), hl=dv.getUint32(4,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))), at=8+hl, cut=a=>new Uint8Array(buf,at+a[0],a[1]);
+  const sh=(k,t)=>{const s=gl.createShader(k); gl.shaderSource(s,t); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s}, pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
+  const un=n=>gl.getUniformLocation(pr,n), uV=un('V'),uR=un('R'),uC=un('C'),uK=un('K'),uX=un('X'),uD=un('D'); ['A','B','O'].forEach((n,i)=>gl.uniform1i(un(n),i));
+  const M=H.meshes.map(m=>{const a=gl.createVertexArray(); gl.bindVertexArray(a); [['p',3],['m',3],['u',2]].forEach(([n,k])=>{const l=gl.getAttribLocation(pr,n); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,cut(m[n]),gl.STATIC_DRAW); if(l>=0){gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0)}}); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,cut(m.t),gl.STATIC_DRAW); gl.bindVertexArray(null); return {...m,a}});
+  const aniso=gl.getExtension('EXT_texture_filter_anisotropic'), TX=H.images.map(()=>null); let alive=true, need=true;
+  const ready=Promise.all(H.images.map(async(im,i)=>{const b=await createImageBitmap(new Blob([cut(im.at)],{type:im.type}),{premultiplyAlpha:'none',colorSpaceConversion:'none'}); if(!alive) return; const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); if(aniso) gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,4); TX[i]=t; need=true}));
+  const HEAD={c:[0,64.9,2],h:38}, BODY={c:[0,-6,0],h:196}; let yaw=-.45,pitch=.04,zoom=1,pan=[0,0],base=HEAD,vy=0,vp=0,hair=true,idle=!still&&!matchMedia('(prefers-reduced-motion:reduce)').matches,last=0,goal=null;
+  function draw(now){if(!alive) return; requestAnimationFrame(draw); const dt=Math.min(.05,(now-last)/1000); last=now; if(!cv.clientWidth) return;
+    if(goal!==null){const d=goal-yaw; yaw+=d*Math.min(1,dt*9); need=true; if(Math.abs(d)<.004){yaw=goal; goal=null}} else if(idle&&!T.size){yaw+=dt*.45; need=true} else if(!T.size&&(Math.abs(vy)>.02||Math.abs(vp)>.02)){yaw+=vy*dt; pitch=Math.max(-1.3,Math.min(1.3,pitch+vp*dt)); const k=Math.exp(-dt*4.5); vy*=k; vp*=k; need=true}
+    const r=Math.min(2,devicePixelRatio||1), w=Math.round(cv.clientWidth*r), h=Math.round(cv.clientHeight*r); if(cv.width!==w||cv.height!==h){cv.width=w; cv.height=h; need=true} if(!need) return; need=false; paint(w,h)}
+  function paint(w,h){
+    const asp=w/h, half=base.h/2/zoom*Math.max(1,(base===HEAD?.80:.86)/asp), dist=base===HEAD?95:430, cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const X=[[cy,0,sy],[sp*sy,cp,-sp*cy],[-cp*sy,sp,cp*cy]], C=base.c, n=dist*.35, f=dist*2.2, F=dist/half;
+    const q=[0,1,2].map(i=>-(X[i][0]*C[0]+X[i][1]*C[1]+X[i][2]*C[2])); q[0]+=pan[0]*half; q[1]+=pan[1]*half; q[2]-=dist;
+    const P=[[F/asp,0,0,0],[0,F,0,0],[0,0,-(f+n)/(f-n),-2*f*n/(f-n)],[0,0,-1,0]], E=[[...X[0],q[0]],[...X[1],q[1]],[...X[2],q[2]],[0,0,0,1]], V=new Float32Array(16); for(let i=0;i<4;i++) for(let j=0;j<4;j++){let s=0; for(let k=0;k<4;k++) s+=P[i][k]*E[k][j]; V[j*4+i]=s}
+    gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.uniformMatrix4fv(uV,false,V); gl.uniformMatrix3fv(uR,false,[X[0][0],X[1][0],X[2][0],X[0][1],X[1][1],X[2][1],X[0][2],X[1][2],X[2][2]]); gl.uniform3fv(uC,C); gl.uniform1f(uD,dist);
+    const put=(m,K,soft)=>{if(!TX[m.map]) return; const a=m.bump!==undefined&&TX[m.bump], o=m.ao!==undefined&&TX[m.ao]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,TX[m.map]); if(a){gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,a)} if(o){gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,o)} gl.uniform1i(uK,K); gl.uniform3f(uX,a?1:0,o?1:0,soft?1:0); gl.bindVertexArray(m.a); gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
+    gl.disable(gl.BLEND); gl.depthMask(true); M.forEach(m=>{if(m.kind==='skin'||m.kind==='plain') put(m,0); if(m.kind==='eye') put(m,1); if(m.kind==='hair'&&hair) put(m,2)});
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); M.forEach(m=>{if(m.kind==='film') put(m,3)}); if(hair) M.forEach(m=>{if(m.kind==='hair') put(m,2,true)}); gl.depthMask(true)}
+  const T=new Map(); let t0=0;
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId); T.set(e.pointerId,[e.clientX,e.clientY]); idle=false; goal=null; vy=vp=0; t0=performance.now()};
+  cv.onpointermove=e=>{const o=T.get(e.pointerId); if(!o) return; const x=e.clientX,y=e.clientY,s=cv.clientHeight; if(T.size===1){const a=(x-o[0])/s*3.4,b=(y-o[1])/s*2.6,now=performance.now(),d=Math.max(.008,(now-t0)/1000); t0=now; yaw+=a; pitch=Math.max(-1.3,Math.min(1.3,pitch+b)); vy=.6*vy+.4*a/d; vp=.6*vp+.4*b/d} else{const k=[...T.keys()].find(i=>i!==e.pointerId), z=T.get(k), D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]); zoom=Math.max(.6,Math.min(7,zoom*D([x,y],z)/Math.max(20,D(o,z)))); pan[0]+=(x-o[0])/s; pan[1]-=(y-o[1])/s} T.set(e.pointerId,[x,y]); need=true};
+  cv.onpointerup=cv.onpointercancel=e=>{T.delete(e.pointerId); if(performance.now()-t0>90) vy=vp=0};
+  cv.onwheel=e=>{e.preventDefault(); idle=false; zoom=Math.max(.6,Math.min(7,zoom*Math.exp(-e.deltaY*.0012))); need=true};
+  cv.onkeydown=e=>{const k={ArrowLeft:-.2,ArrowRight:.2}[e.key]; if(k){idle=false; goal=(goal??yaw)+k; need=true}};
+  if(!still) requestAnimationFrame(draw);
+  return {body:H.body,ready,at(a,w,h){yaw=a; pitch=.03; cv.width=w; cv.height=h; paint(w,h)},turn(a){idle=false; vy=vp=0; pitch=.02; const k=Math.round((yaw-a)/(2*Math.PI)); goal=a+k*2*Math.PI; need=true}, hair(){hair=!hair; need=true; return hair}, whole(){base=base===HEAD?BODY:HEAD; zoom=1; pan=[0,0]; need=true; return base===BODY}, end(){alive=false; const x=gl.getExtension('WEBGL_lose_context'); x&&x.loseContext()}}}
+
+async function open3d(id){
+  const L=J.filter(j=>j.model&&j.status==='done').reverse(), i=L.findIndex(j=>j.id===id), j=L[i]; if(!j) return; if(G){G.end(); G=null}
+  dlg.className='full'; dlg.innerHTML='<div class="sheet"><header><h2 class="path">'+esc(j.name)+'.IFF</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="stage3"><canvas tabindex="0" aria-label="3D view of '+esc(j.name)+'. Drag to turn, pinch to zoom."></canvas><p class="small" id="hint">Drag to turn, pinch to zoom</p></div><div class="foot"><div class="views"><button data-act="turn" data-id="0">Front</button><button data-act="turn" data-id="1.5708">Side</button><button data-act="turn" data-id="3.1416">Back</button><button data-act="bare" aria-pressed="false">Hide hair</button></div><div class="acts" style="justify-content:space-between;flex-wrap:nowrap">'+(L.length>1?'<button class="btn" data-act="see" data-id="'+L[(i+L.length-1)%L.length].id+'">Previous</button>':'<span class="small soft">1 of 1</span>')+'<button class="btn main" data-act="save" data-id="'+id+'">Download</button>'+(L.length>1?'<button class="btn" data-act="see" data-id="'+L[(i+1)%L.length].id+'">Next</button>':'<span></span>')+'</div></div></div>';
+  if(!dlg.open) dlg.showModal(); const cv=$('canvas',dlg);
+  try{const o=await get('out',id); if(!o||!o.model) throw Error('The 3D view of this file is gone.'); if(!cv.isConnected) return; G=viewer(cv,o.model); cv.addEventListener('pointerdown',()=>$('#hint').hidden=true,{once:true})}catch(e){$('#hint').textContent=e.message}}
+
+/* ---------- what the buttons do ---------- */
+const A={
+tab(id){S.tab=id; keep(); if(dlg.open) dlg.close(); draw(); scrollTo(0,0)}, close(){dlg.close()},
+drop(_,r){S.rows=S.rows.filter(x=>x!==r); forget(r.photo); nameAll(); keep(); draw()}, empty(){const L=S.rows; S.rows=[]; L.forEach(r=>forget(r.photo)); keep(); draw()},
+piece(id,r){P={r,part:id,got:r[id]?[r[id]]:[],none:id==='hair'?!!r.bald:!!r.shaved&&!r[id]}; picker()},
+take(id){P.all=!!($('#all')||{}).checked; P.none=false; if(id==='') P.got=[]; else if(id==='-'){P.got=[]; P.none=true} else if(P.part==='hair'){P.got=P.got.includes(id)?P.got.filter(x=>x!==id):[...P.got,id]; const room=MOST-S.rows.length+1; if(P.got.length>room){P.got=P.got.slice(0,room); toast('Only '+MOST+' players fit in one go.')}} else P.got=[id]; picker()},
+use(){const {r,part,got}=P, all=!!($('#all')||{}).checked, L=S.rows, set=(x,v)=>{x[part]=v||null; if(part==='hair') x.bald=!!P.none; else if(P.none) x.shaved=true; else if(!v&&!PARTS.slice(1).some(p=>x[p])) x.shaved=false};
+  if(got.length>1){const i=L.indexOf(r); got.forEach((g,n)=>{if(!n) set(r,g); else L.splice(i+n,0,{...r,k:uid(),hair:g,bald:false,named:false,name:''})})} else (all?L:[r]).forEach(x=>set(x,got[0])); nameAll(); keep(); dlg.close()},
+async go(){const seen={}, twice=S.rows.find(r=>seen[r.name.toLowerCase()]||!(seen[r.name.toLowerCase()]=1)); if(twice) return toast('Two players have the file name '+twice.name+'. Give one of them another name.'); const b=uid(); S.rows.forEach(r=>J.push({id:uid(),batch:b,name:r.name,photo:r.photo,pick:Object.fromEntries(PARTS.map(p=>[p,r[p]||null])),bald:!!r.bald,shaved:!!r.shaved,opts:{...S.opts},status:'waiting',made:Date.now()})); keepJobs(); A.tab('done'); navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{}); work()},
+stop(id){const j=J.find(j=>j.id===id); if(!j||!live(j)) return; const on=j.status==='running'; j.status='stopped'; if(on) kill('stop'); keepJobs(); draw()}, stopall(){J.filter(j=>j.status==='waiting').forEach(j=>j.status='stopped'); const j=J.find(live); if(j) A.stop(j.id); else{keepJobs(); draw()}},
+async again(id){const j=J.find(j=>j.id===id); if(!await get('photo',j.photo)) return toast('The photo is gone. Add it again.'); J=J.filter(x=>x!==j); J.push({...j,id:uid(),batch:uid(),status:'waiting',tries:0,error:null,detail:null}); keepJobs(); draw(); work()},
+async away(id,_,b){if(b.dataset.sure!=='1'){b.dataset.sure='1'; b.textContent='Tap again to delete'; return} const j=J.find(j=>j.id===id); J=J.filter(x=>x!==j); await del('out',id); forget(j.photo); keepJobs(); draw()},
+async clear(_,__,b){if(b.dataset.sure!=='1'){b.dataset.sure='1'; b.textContent='Tap again to delete'; return} const L=J.filter(j=>!live(j)); J=J.filter(live); for(const j of L){await del('out',j.id); forget(j.photo)} keepJobs(); draw()},
+see(id){return open3d(id)}, turn(a){G&&G.turn(+a); $('#hint').hidden=true}, bare(_,r,b){if(G) b.setAttribute('aria-pressed',!G.hair())},
+async save(id){const j=J.find(j=>j.id===id), o=await get('out',id); if(!o) return toast('This file is gone. Make it again.'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([o.iff],{type:'application/octet-stream'})); a.download=j.name+'.IFF'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000)},
+async copy(){await navigator.clipboard.writeText($('#code').textContent); toast('Device code copied.')}, share(){return navigator.share({text:$('#code').textContent}).catch(()=>{})},
+async open(){const b=$('[data-act=open]'); b.disabled=true; try{await activate($('#key').value); gone=null; await start(); toast('Activated. Welcome!')}catch(e){$('#why').textContent=e.message} finally{b.disabled=false}}
+};
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]'); if(!b||b.disabled) return; const k=b.closest('[data-k]'), r=k&&S.rows.find(r=>r.k===k.dataset.k); try{await A[b.dataset.act](b.dataset.id,r,b)}catch(x){toast(x.message)}});
+document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.more')){S.open=e.target.open; keep()}},true);
+document.addEventListener('input',e=>{const t=e.target; if(t.dataset.opt){S.opts[t.dataset.opt]=t.value.replace(',','.'); keep()} if(t.dataset.set==='name'){const r=S.rows.find(r=>r.k===t.closest('[data-k]').dataset.k); r.name=t.value.replace(/\.iff$/i,'').replace(/[^\w. ()+-]+/g,'_').slice(0,60); r.named=!!r.name; keep()}});
+document.addEventListener('change',e=>{const t=e.target; if(t.id==='files'){const L=[...t.files]; t.value=''; photos(L).catch(x=>toast(x.message))} if(t.dataset.set==='name'){nameAll(); keep(); S.rows.forEach(r=>{const i=$('[data-k="'+r.k+'"] [data-set=name]'); if(i&&i.value!==r.name) i.value=r.name})}});
+addEventListener('beforeunload',e=>{if(busy) e.preventDefault()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden) return; if(busy) awake(true); if(IX&&Date.now()-looked>6e5) look()});
+let looked=0; async function look(){looked=Date.now(); const had=IX?IX.items.length:0; try{await readIndex(LOCK); tidyCache().catch(()=>{}); if(had&&IX.items.length>had&&!dlg.open) draw()}catch(e){if(e.lock){IX=null; gate(e.message)}}}
+
+/* ---------- activation ---------- */
+let gone=null;
+async function gate(why){$('#nav').hidden=true; $('#bottom').hidden=true; $('#foot').style.borderTopWidth='0'; const inapp=/FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|; wv\)/i.test(navigator.userAgent);
+  if(!self.crypto||!crypto.subtle||!self.indexedDB||!self.WebAssembly){$('#main').innerHTML='<div class="warn err">This browser cannot run the tool. Open the link in the newest Chrome.</div>'; return}
+  if(inapp){$('#main').innerHTML='<h2>Open this page in Chrome</h2><p class="lead">You are inside the browser of another app. A key made here would not work in Chrome. Tap the menu (three dots) and choose Open in Chrome, or copy the address of this page into Chrome.</p>'; return}
+  DEV=await device(); const code=await codeOf(DEV); $('#main').innerHTML='<h2>Activate this device</h2><p class="lead">Each key works on one device only, in the browser where you activate it.</p>'+(why?'<div class="warn err">'+esc(why)+'</div>':'')+'<div class="step"><h3>1. Send your device code</h3><div class="code" id="code">'+code.match(/.{1,7}/g).join('-')+'</div><div class="acts"><button class="btn main" data-act="copy">Copy code</button>'+(navigator.share?'<button class="btn" data-act="share">Share code</button>':'')+'</div>'+(CFG.contact?'<p class="small soft" style="margin-top:10px">Send it to '+(/^https:\/\//.test(CFG.contact)?'<a style="color:var(--ball)" href="'+esc(CFG.contact)+'" target="_blank" rel="noopener">'+esc(CFG.contact.replace(/^https:\/\/(www\.)?/,''))+'</a>':esc(CFG.contact))+'</p>':'')+'</div><div class="step"><h3>2. Enter the key you receive</h3><textarea class="t" id="key" aria-label="Activation key" autocomplete="off" autocapitalize="characters" spellcheck="false"></textarea><p class="small bad" id="why" style="margin:8px 0 0" role="alert"></p></div><button class="go" data-act="open">Activate</button>'}
+async function start(){await readIndex(LOCK); looked=Date.now(); tidyCache().catch(()=>{}); const u=await get('kv','ui'); if(u) S=Object.assign(S,u); J=await get('kv','jobs')||[]; TIME=await get('kv','time')||{}; J.forEach(j=>{if(j.status==='running'){j.status=j.tries>1?'failed':'waiting'; j.small=true} if(j.status==='failed'&&!j.error) j.error='The page was closed while this was being made.'}); S.rows.forEach(r=>PARTS.forEach(p=>{if(r[p]&&!item(r[p])) r[p]=null})); await urls(); S.rows=S.rows.filter(r=>URLS[r.photo]); nameAll(); draw(); if(J.some(live)) work()}
+setInterval(()=>{if(NOW) foot()},1000);
+(async()=>{$('#title').textContent=CFG.title; try{DB=await open_()}catch(e){return gate()} LOCK=await get('kv','lock'); if(!LOCK) return gate(); try{await start()}catch(e){if(e.lock) return gate(e.message); $('#main').innerHTML='<div class="warn err">'+esc(e.message)+'</div><button class="btn" onclick="location.reload()">Try again</button>'}})();
+</script>
+</body>
+</html>
