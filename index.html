@@ -159,9 +159,9 @@ ol.heads{list-style:none;margin:0;padding:0}
 .stage3 p.say.on{background:var(--deep);color:var(--ink)}
 .tools{background:var(--deep);border-top:1px solid #33363D}
 .tools>div{max-width:760px;margin:0 auto}
-.parts{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px}
+.parts{position:relative;display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px}
 .parts::-webkit-scrollbar{display:none}
-.parts button{flex:1 0 auto;position:relative;background:none;border:0;border-bottom:3px solid transparent;padding:11px 8px 8px;font-family:var(--cond);font-weight:700;font-size:16px;color:var(--soft)}
+.parts button{flex:1 0 auto;position:relative;background:none;border:0;border-bottom:3px solid transparent;padding:11px 7px 8px;font-family:var(--cond);font-weight:700;font-size:16px;color:var(--soft)}
 .parts button[aria-selected=true]{color:var(--ink);border-color:var(--ball)}
 .parts button.set::after{content:"";display:inline-block;width:7px;height:7px;margin:0 -9px 0 2px;vertical-align:10px;border-radius:50%;background:var(--ball)}
 .strip{position:relative;display:grid;grid-auto-flow:column;grid-auto-columns:78px;grid-template-rows:78px;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:10px 16px 12px;justify-content:start;scrollbar-width:none}
@@ -175,6 +175,29 @@ ol.heads{list-style:none;margin:0;padding:0}
 .sliders label{display:grid;grid-template-columns:92px 1fr 40px;gap:12px;align-items:center;font-size:15px;min-height:44px}
 .sliders input{width:100%;accent-color:var(--ball);height:28px;margin:0}
 .sliders output{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.panel{padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+.panel .sliders{padding:0}
+.panel .sliders label{min-height:38px;grid-template-columns:78px 1fr 48px}
+.panel .seg,.panel input.t{margin:0}
+.dyes{display:flex;gap:9px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px;padding:4px 16px}
+.dyes::-webkit-scrollbar,.btns::-webkit-scrollbar{display:none}
+.dyes button,.dyes label{flex:none;position:relative;width:42px;height:42px;border-radius:50%;border:1px solid #5A5F6A;padding:0;overflow:hidden}
+.dyes .word{width:auto;border-radius:21px;padding:0 15px;background:var(--raise);font-size:15px}
+.dyes [aria-pressed=true],.dyes .on{outline:3px solid var(--ball);outline-offset:1px}
+.dyes .any{background:conic-gradient(#e33,#ea3,#ee4,#3c5,#3cd,#36e,#b3d,#e33);cursor:pointer}
+.dyes input{position:absolute;inset:-6px;width:60px;height:60px;opacity:0;cursor:pointer;padding:0}
+.btns{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.btns .btn{flex:1 0 auto;padding:9px 11px;font-size:14px;text-align:center;position:relative;overflow:hidden;cursor:pointer;line-height:1.3}
+.btns .btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--deep);font-weight:700}
+.btns .btn:focus-within{outline:3px solid var(--ball);outline-offset:-3px}
+.btns input,.tile input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+.strip.ink .th{background:#C99A7C;padding:0;display:flex;align-items:center;justify-content:center}
+.strip.ink .th.word{background:var(--raise);color:var(--ink);padding:5px;font-size:13px}
+.strip.ink .off{position:absolute;right:0;top:0;width:30px;height:30px;border:0;border-radius:0 4px 0 12px;background:rgba(20,21,24,.78);color:var(--ink);font-size:19px;line-height:1;padding:0}
+.skinrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.skinrow b{font-weight:500;font-size:15px;flex:none}
+.skinrow .btns .btn{padding:9px 9px}
+@media (max-width:379px){.over{gap:4px;left:8px;right:8px}.over button{font-size:13px;white-space:nowrap}.btns .btn{font-size:13px;padding:9px 7px}.btns{gap:6px}}
 .making{display:flex;flex-direction:column;min-height:53px;justify-content:center}
 .making .bar{margin:0 0 8px}
 </style>
@@ -238,24 +261,28 @@ const item=id=>IX&&IX.items.find(x=>x.id===id);
 
 /* ---------- players: a photo, the head that was scanned from it, and the hair chosen for it ---------- */
 const LIGHT={hair_light:.6,beard_light:.6,skin_light:1};
-let S={rows:[],opts:{head:'',eyes:''},open:false,band:true}, OLD=[], TIME={}, URLS={};
+let S={rows:[],opts:{head:'',eyes:''},open:false,band:true,pics:[]}, OLD=[], TIME={}, URLS={};
 const keep=()=>put('kv','ui',S).catch(()=>{}), live=r=>r.at==='wait'||r.at==='run';
-const lookOf=r=>JSON.stringify([PARTS.map(p=>r.pick[p]||0),r.pick.hair?r.light.hair_light:0,FACE.some(p=>r.pick[p]&&r.pick[p]!=='-')?r.light.beard_light:0,r.light.skin_light]), fileOf=r=>r.h+lookOf(r)+(S.opts.eyes||''), BARE=lookOf({pick:{},light:{...LIGHT}});
+const // strands: how light, or a colour of their own
+  tint=(c,k)=>k===1?c:'#'+[1,3,5].map(i=>Math.min(255,Math.round(parseInt(c.slice(i,i+2),16)*k)).toString(16).padStart(2,'0')).join(''), colourOf=(r,p)=>r.dye&&r.dye[p]?tint(r.dye[p],r.shade[p]||1):null,
+  toneOf=r=>({hair_light:colourOf(r,'hair')||r.light.hair_light,beard_light:colourOf(r,'beard')||r.light.beard_light,skin_light:r.light.skin_light}),
+  lookOf=r=>{const t=toneOf(r), k=JSON.stringify([PARTS.map(p=>r.pick[p]||0),r.pick.hair?t.hair_light:0,FACE.some(p=>r.pick[p]&&r.pick[p]!=='-')?t.beard_light:0,t.skin_light]); return k===BARE||!r.skin||!r.skin.face?k:k+r.skin.face}, fileOf=r=>r.h+lookOf(r)+(S.opts.eyes||'')+JSON.stringify([r.tats,r.skin]), BARE=JSON.stringify([PARTS.map(()=>0),0,0,1]),
+  fit=r=>{r.dye=r.dye||{}; r.shade=r.shade||{}; r.tats=r.tats||[]; r.skin=r.skin||{}; return r}, wish=r=>({pick:{...r.pick},light:{...r.light},dye:{...r.dye},shade:{...r.shade}});
 function nameAll(){const used={}; S.rows.forEach(r=>{if(r.named) used[(r.name||'').toLowerCase()]=1}); S.rows.forEach((r,i)=>{if(r.named) return; let k='PNG_'+(i+1),n=i+1; while(used[k.toLowerCase()]) k='PNG_'+(++n); used[k.toLowerCase()]=1; r.name=k})}
 async function photos(list){
   let L=[...list].sort((a,b)=>natural(a.name,b.name)); const room=MOST-S.rows.length; if(!room) return toast('There are already '+MOST+' players. Remove one first.');
-  const left=Math.max(0,L.length-room); let bad=0; for(const f of L.slice(0,room)){try{const b=await createImageBitmap(f); b.close(); const id=uid(); await put('photo',id,new Blob([await f.arrayBuffer()],{type:f.type})); URLS[id]=URL.createObjectURL(f); S.rows.push({k:uid(),photo:id,at:'new',pick:{},light:{...LIGHT}})}catch(e){if(e.name==='QuotaExceededError') return toast(FULL); bad++}}
+  const left=Math.max(0,L.length-room); let bad=0; for(const f of L.slice(0,room)){try{const b=await createImageBitmap(f); b.close(); const id=uid(); await put('photo',id,new Blob([await f.arrayBuffer()],{type:f.type})); URLS[id]=URL.createObjectURL(f); S.rows.push(fit({k:uid(),photo:id,at:'new',pick:{},light:{...LIGHT}}))}catch(e){if(e.name==='QuotaExceededError') return toast(FULL); bad++}}
   nameAll(); keep(); draw(); if(bad) toast(bad+(bad>1?' files are not pictures this tool can read.':' file is not a picture this tool can read.')); else if(left) toast('Only '+MOST+' fit. '+left+(left>1?' photos were':' photo was')+' left out.')}
 async function urls(){for(const r of S.rows) if(!URLS[r.photo]){const b=await get('photo',r.photo); if(b) URLS[r.photo]=URL.createObjectURL(b)}}
 function forget(id){if(!id||S.rows.some(r=>r.photo===id)) return; del('photo',id).catch(()=>{}); if(URLS[id]){URL.revokeObjectURL(URLS[id]); delete URLS[id]}}
-function gone_(r){S.rows=S.rows.filter(x=>x!==r); forget(r.photo); [':state',':model',':look'].forEach(k=>del('head',r.k+k).catch(()=>{})); del('out',r.k).catch(()=>{}); if(JOB&&JOB.r===r) halt()}
+function gone_(r){S.rows=S.rows.filter(x=>x!==r); forget(r.photo); [':state',':model',':look',':body',':skinface',':skinarms'].forEach(k=>del('head',r.k+k).catch(()=>{})); del('out',r.k).catch(()=>{}); if(JOB&&JOB.r===r) halt()}
 
 /* ---------- the engine: Python in a worker of this browser ---------- */
 const WORKER=`let py=null; const line=s=>{s=String(s); postMessage({t:'line',s})};
 onmessage=async e=>{const m=e.data; try{
  if(m.t==='boot'){const {loadPyodide}=await import(m.py+'pyodide.mjs'); py=await loadPyodide({indexURL:m.py,stdout:line,stderr:line}); postMessage({t:'at',k:'libs'}); await py.loadPackage(['numpy','scipy','pillow'],{messageCallback:()=>{},errorCallback:line}); postMessage({t:'at',k:'core'});}
  if(m.t==='core'){py.FS.writeFile('/cf_core.zip',m.zip); m.zip=null; await py.runPythonAsync("import zipfile,os,sys\\nos.makedirs('/cf_app',exist_ok=True)\\nzipfile.ZipFile('/cf_core.zip').extractall('/cf_app')\\nos.remove('/cf_core.zip')\\nsys.path.insert(0,'/cf_app')\\nimport cf_driver"); postMessage({t:'ready'})}
- if(m.t==='call'){const F=py.FS, no=p=>{try{F.unlink(p)}catch(x){}}; try{F.mkdir('/cf_in')}catch(x){} m.drop.forEach(n=>no('/cf_in/'+n)); for(const [n,b] of m.files) F.writeFile('/cf_in/'+n,b); py.globals.set('CF_JOB',JSON.stringify(m.job)); const r=JSON.parse(await py.runPythonAsync("cf_driver.call('"+m.fn+"',CF_JOB)")), got={}; ['photo','state'].forEach(n=>no('/cf_in/'+n));
+ if(m.t==='call'){const F=py.FS, no=p=>{try{F.unlink(p)}catch(x){}}; try{F.mkdir('/cf_in')}catch(x){} m.drop.forEach(n=>no('/cf_in/'+n)); for(const [n,b] of m.files) F.writeFile('/cf_in/'+n,b); py.globals.set('CF_JOB',JSON.stringify(m.job)); const r=JSON.parse(await py.runPythonAsync("cf_driver.call('"+m.fn+"',CF_JOB)")), got={}; ['photo','state','skin_face','skin_arms','ink_face','ink_arms'].forEach(n=>no('/cf_in/'+n));
   if(r.ok) for(const k in r.give){got[k]=F.readFile(r.give[k]); no(r.give[k])} let heap=0; try{heap=py._module.HEAP8.length}catch(x){} postMessage({t:'done',r,got,heap},Object.values(got).map(b=>b.buffer))}
 }catch(x){postMessage({t:'dead',e:String(x&&x.message||x)})}};`;
 let W=null, WAIT=null, STATE='', HEAP=0, LINES=[], ON=null, THERE=[];      // ON: the head, THERE: the hair files the worker still has
@@ -269,16 +296,18 @@ async function engine(){
   const parts=Promise.all(IX.core.map((x,i)=>file(x.n,k=>{got[i]=k; if(NOW) NOW.part=Math.min(1,got.reduce((a,b)=>a+b,0)/all)}))); parts.catch(()=>{});
   await ask({t:'boot',py:CFG.py}); const zip=cat(...await parts); NOW.part=null; enter('start'); await ask({t:'core',zip},[zip.buffer]); STATE='ready'}
 async function python(fn,job,files,drop){const m=await ask({t:'call',fn,job,files,drop:drop||[]},files.map(f=>f[1].buffer)); if(m.r.ok) return m.got; const e=Error(m.r.error); e.detail=m.r.detail; e.memory=m.r.memory; throw e}
-async function withHair(fn,r,p,l,more){                       // a call about a scanned head with hair on it
-  const job={id:r.h,...more}, files=[], ids=[...new Set(PARTS.map(k=>p[k]).filter(v=>v&&v!=='-'))], path=id=>'/cf_in/'+id+'.zip';
-  if(ON!==r.h){const b=await get('head',r.k+':state'); if(!b) throw Error('This head is gone. Scan the photo again.'); files.push(['state',new Uint8Array(await b.arrayBuffer())]); job.state='/cf_in/state'}
+const headId=r=>r.h+(r.skin.face||'');
+async function withHead(r,job,files){                          // the scanned head, when the worker has another one in hand
+  job.id=headId(r); if(ON===job.id) return; const b=await get('head',r.k+':state'); if(!b) throw Error('This head is gone. Scan the photo again.'); files.push(['state',new Uint8Array(await b.arrayBuffer())]); job.state='/cf_in/state'; if(r.skin.face){files.push(['skin_face',await rawSkin(r,'face')]); job.skin_face='/cf_in/skin_face'}}
+async function withHair(fn,r,p,l,more,files=[]){               // a call about a scanned head with hair on it
+  const job={...more}, ids=[...new Set(PARTS.map(k=>p[k]).filter(v=>v&&v!=='-'))], path=id=>'/cf_in/'+id+'.zip', h=headId(r); await withHead(r,job,files);
   for(const id of ids){const x=item(id); if(!x) throw Error('This hair is no longer offered. Choose another one.'); if(!THERE.includes(id)) files.push([id+'.zip',await file(x.f.n,k=>{if(NOW) NOW.part=k/x.f.s})])}
   NOW.part=null; enter(fn==='dress'?'dress':'paint'); const old=THERE.filter(id=>!ids.includes(id)).slice(0,-8); THERE=THERE.filter(id=>!old.includes(id)&&!ids.includes(id)); for(const k in l) if(k!=='skin_light'||l[k]!==1) job[k]=l[k];
-  job.hair=p.hair?path(p.hair):null; job.parts=Object.fromEntries(FACE.map(k=>[k,p[k]&&p[k]!=='-'?path(p[k]):p[k]||null])); const g=python(fn,job,files,old.map(id=>id+'.zip')); g.then(()=>{ON=r.h; THERE.push(...ids)},()=>{ON=null}); return g}
+  job.hair=p.hair?path(p.hair):null; job.parts=Object.fromEntries(FACE.map(k=>[k,p[k]&&p[k]!=='-'?path(p[k]):p[k]||null])); const g=python(fn,job,files,old.map(id=>id+'.zip')); g.then(()=>{ON=h; THERE.push(...ids)},()=>{ON=null}); return g}
 
 /* ---------- progress ---------- */
 const BOOT=[['load','Loading the tools',25],['libs','Loading the tools',25],['start','Starting the tools',10]];
-const PLAN={warm:[],scan:[['s1','Reading the photo',32],['s2','Shaping the head',44],['s3','Painting the face',32],['view','Preparing the 3D view',4]],dress:[['get','Loading the hair',1],['dress','Placing the hair',1.5]],
+const PLAN={warm:[],scan:[['s1','Reading the photo',32],['s2','Shaping the head',44],['s3','Painting the face',32],['view','Preparing the 3D view',4]],body:[['body','Getting the arms ready',1.5]],dress:[['get','Loading the hair',1],['dress','Placing the hair',1.5]],
   build:[['paint','Placing the hair',3],['p1','Opening the 2K20 file',1],['p3','Matching the heads',2],['p4','Building the head',2],['p5','Eyes, mouth and lashes',1],['p6','Placing hair and facial hair',2],['p7','Writing the model',2],['p8','Writing the textures',5]]};
 let NOW=null; const sec=(k,w)=>TIME[k]||w*(TIME.speed||6), plan=()=>[...(NOW.cold?BOOT:[]),...PLAN[NOW.kind]], begin=kind=>{NOW={kind,key:null,since:performance.now(),took:{},cold:!warm()}; LINES=[]};
 function enter(k){if(!NOW||NOW.key===k||k&&!plan().some(x=>x[0]===k)) return; const t=performance.now(); if(NOW.key) NOW.took[NOW.key]=(NOW.took[NOW.key]||0)+(t-NOW.since)/1000; NOW.key=k; NOW.since=t}
@@ -291,11 +320,11 @@ const one=()=>PLAN.scan.reduce((s,x)=>s+sec(x[0],x[2]),0), stageName=()=>((NOW?p
 /* ---------- the work, one thing after the other: hair for the open head first, then files, then scans ---------- */
 const FULL='This device has no space left. Remove players you no longer need, or free some storage.';
 let JOB=null, AWAKE=null; async function awake(on){try{if(on&&!AWAKE&&navigator.wakeLock){AWAKE=await navigator.wakeLock.request('screen'); AWAKE.onrelease=()=>AWAKE=null} if(!on&&AWAKE){const a=AWAKE; AWAKE=null; await a.release()}}catch(e){AWAKE=null}}
-function next(){let r; if(!IX) return null; if(D&&D.G&&lookOf(D.r)!==D.shown&&!D.cache.has(lookOf(D.r))) return {kind:'dress',r:D.r}; if(r=S.rows.find(r=>r.make)) return {kind:'build',r}; if(D) return warm()?null:{kind:'warm',r:D.r}; return (r=S.rows.find(r=>r.at==='wait'))?{kind:'scan',r}:null}
+function next(){let r; if(!IX) return null; if(D&&D.G&&lookOf(D.r)!==D.shown&&!D.cache.has(lookOf(D.r))) return {kind:'dress',r:D.r}; if(D&&D.G&&D.good&&D.wantBody&&!D.body) return {kind:'body',r:D.r}; if(r=S.rows.find(r=>r.make)) return {kind:'build',r}; if(D) return warm()?null:{kind:'warm',r:D.r}; return (r=S.rows.find(r=>r.at==='wait'))?{kind:'scan',r}:null}
 function halt(){if(JOB){JOB.stop=true; kill('stop')}}
 async function work(){
   if(JOB) return; while(JOB=next()){
-    const j=JOB, r=j.r; awake(j.kind!=='warm'); if(j.kind==='scan'&&HEAP>1.5e9) kill('big'); begin(j.kind); if(j.kind==='scan'){r.at='run'; r.tries=(r.tries||0)+1; r.error=r.detail=null; keep()} fresh();
+    const j=JOB, r=j.r; awake(j.kind!=='warm'&&j.kind!=='body'); if(j.kind==='scan'&&HEAP>1.5e9) kill('big'); begin(j.kind); if(j.kind==='scan'){r.at='run'; r.tries=(r.tries||0)+1; r.error=r.detail=null; keep()} fresh();
     try{await engine(); await DO[j.kind](r); learn()}catch(e){if(!j.stop) await wrong(j,e).catch(x=>toast(x.message)); else if(j.kind==='scan'&&r.at==='run') r.at=r.h?'done':'new'; if(j.stop) delete r.make}
     NOW=null; JOB=null; keep(); fresh(); if(j.then) j.then()}
   awake(false)}
@@ -304,17 +333,20 @@ async function wrong(j,e){
   const r=j.r, full=e.name==='QuotaExceededError', said=!e.memory&&(full||/^[A-Z].*\.$/.test(e.message)&&!/^RuntimeError/.test(e.message)), why=full?FULL:said?e.message:e.memory||/memory|alloc|unreachable|grow/i.test(e.message)?'This device ran out of memory. Close other tabs and apps, then try again.':'The tools stopped on this device. Use the newest Chrome, close other tabs and try again.'; r.detail=(e.detail||'')+'\n'+e.message+'\n'+LINES.slice(-12).join('\n'); if(DEBUG) console.log(r.detail);
   if(!said) kill('again'); const k=j.kind+r.k; TRY[k]=said?9:(TRY[k]||0)+1; const again=TRY[k]===1;
   if(j.kind==='scan'){if(again){r.at='wait'; r.small=true} else{r.at=r.h?'done':'fail'; r.error=why; TRY[k]=0}}
-  else if(!again){TRY[k]=0; if(j.kind==='build'){delete r.make; toast(why)} else if(D&&D.r===r){if(j.kind==='dress'){r.pick={...D.good.pick}; r.light={...D.good.light}; tools()} D.stuck=j.kind==='warm'; toast(why); if(D.stuck) dlg.close()}}}
+  else if(!again){TRY[k]=0; if(j.kind==='build'){delete r.make; MAKE.delete(r.k); toast(why)} else if(j.kind==='body'){if(D&&D.r===r){D.wantBody=false; D.limb=0; D.tab==='tattoo'&&D.G&&D.G.focus(0); over()} toast(why)} else if(D&&D.r===r){if(j.kind==='dress'){Object.assign(r,wish(D.good)); D.G&&['hair','beard'].forEach(p=>D.G.colour(p,null)); $('#tray').dataset.f=''; tools()} D.stuck=j.kind==='warm'; toast(why); if(D.stuck) dlg.close()}}}
 const DO={
 async warm(){},
 async scan(r){enter('s1'); const ph=await get('photo',r.photo); if(!ph) throw Error('The photo is gone. Add it again.'); ON=null; const h=uid(), got=await python('scan',{id:h,photo:'/cf_in/photo',small:!!r.small,opts:{head:r.head||S.opts.head}},[['photo',new Uint8Array(await ph.arrayBuffer())]]); ON=h;
-  await put('head',r.k+':state',new Blob([got.state])); await put('head',r.k+':model',got.model.buffer); await del('head',r.k+':look'); await del('out',r.k); delete r.file; r.h=h; r.at='done'; r.tries=0; delete r.small; r.thumb=await strip(got.model.buffer).catch(()=>null);
+  await put('head',r.k+':state',new Blob([got.state])); await put('head',r.k+':model',got.model.buffer); for(const n of [':look',':body',':skinface',':skinarms']) await del('head',r.k+n); await del('out',r.k); delete r.file; r.skin={}; r.seen=null; r.h=h; r.at='done'; r.tries=0; delete r.small; r.thumb=await strip(got.model.buffer).catch(()=>null);
   if(!D&&!dlg.open&&!S.rows.some(x=>x!==r&&(live(x)||x.b===r.b))) JOB.then=()=>studio(r)},
-async dress(r){const d=D, key=lookOf(r), p={...r.pick}, l={...r.light}; enter('get'); const buf=(await withHair('dress',r,p,l)).look.buffer; TRY['dress'+r.k]=0; if(d!==D) return; d.cache.set(key,buf); if(d.cache.size>14) d.cache.delete(d.cache.keys().next().value); if(lookOf(r)===key) await show(d,key,buf); put('head',r.k+':look',{key,buf}).catch(()=>{})},
-async build(r){const m=r.make; r.detail=null; enter('paint'); const got=await withHair('build',r,m.pick,m.light,{name:r.name,base:'/cf_app/base.iff',eyes:m.eyes}); await put('out',r.k,new Blob([got.iff],{type:'application/octet-stream'})); r.file={key:m.key,size:got.iff.length}; delete r.make; TRY['build'+r.k]=0; await saveFile(r)}};
-async function strip(buf,look){const c=document.createElement('canvas'), v=viewer(c,buf,true,S.band); try{await v.ready; if(look) await v.dress(look); const o=document.createElement('canvas'); o.width=960; o.height=240; const x=o.getContext('2d'); x.fillStyle='#2A2C31'; x.fillRect(0,0,960,240); [0,.6,1.5708,3.1416].forEach((a,i)=>{v.at(a,480,480); x.drawImage(c,i*240,0,240,240)}); return o.toDataURL('image/jpeg',.88)} finally{v.end()}}
-async function saveFile(r){const b=await get('out',r.k); if(!b){delete r.file; draw(); return toast('This file is gone. Make it again.')} give(b,r.name)}
-function give(b,name){const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name+'.IFF'; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); toast(name+'.IFF is saved in your downloads.')}
+async dress(r){const d=D, key=lookOf(r), p={...r.pick}, l=toneOf(r); enter('get'); const buf=(await withHair('dress',r,p,l)).look.buffer; TRY['dress'+r.k]=0; if(d!==D) return; d.cache.set(key,buf); if(d.cache.size>14) d.cache.delete(d.cache.keys().next().value); if(lookOf(r)===key) await show(d,key,buf); put('head',r.k+':look',{key,buf}).catch(()=>{})},
+async body(r){const d=D, job={base:'/cf_app/base.iff'}, files=[], h=headId(r); enter('body'); await withHead(r,job,files); const buf=(await python('body',job,files)).body.buffer; ON=h; await put('head',r.k+':body',{h:r.h,buf}).catch(()=>{}); if(d===D) await arms(d,buf)},
+async build(r){const m=r.make, x=MAKE.get(r.k)||{}, files=[], more={name:r.name,base:'/cf_app/base.iff',eyes:m.eyes}; r.detail=null; enter('paint'); for(const k of ['ink_face','ink_arms']) if(x[k]){files.push([k,x[k].slice()]); more[k]='/cf_in/'+k} if(r.skin.arms){files.push(['skin_arms',await rawSkin(r,'arms')]); more.skin_arms='/cf_in/skin_arms'}
+  const got=await withHair('build',r,m.pick,m.light,more,files); await put('out',r.k,new Blob([got.iff],{type:'application/octet-stream'})); r.file={key:m.key,size:got.iff.length}; delete r.make; MAKE.delete(r.k); TRY['build'+r.k]=0; await saveFile(r)}};
+const MAKE=new Map();                                          // the tattoos of files that are being made
+async function strip(buf,look,x={}){const c=document.createElement('canvas'), v=viewer(c,buf,true,S.band); try{await v.ready; if(x.skin) v.skin('face',x.skin); if(look) await v.dress(look); if(x.ink) v.printed('face',x.ink); const o=document.createElement('canvas'); o.width=960; o.height=240; const y=o.getContext('2d'); y.fillStyle='#2A2C31'; y.fillRect(0,0,960,240); [0,.6,1.5708,3.1416].forEach((a,i)=>{v.at(a,480,480); y.drawImage(c,i*240,0,240,240)}); return o.toDataURL('image/jpeg',.88)} finally{v.end()}}
+async function saveFile(r){const b=await get('out',r.k); if(!b){delete r.file; draw(); return toast('This file is gone. Make it again.')} give(b,r.name+'.IFF')}
+function give(b,name){const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); toast(name+' is saved in your downloads.')}
 
 /* ---------- drawing the page ---------- */
 const sel=(k,l,L)=>'<label class="f">'+l+'<select data-opt="'+k+'">'+L.map(([v,t])=>'<option value="'+v+'"'+(v===(S.opts[k]||'')?' selected':'')+'>'+t+'</option>').join('')+'</select></label>';
@@ -322,9 +354,9 @@ const face=(id,part)=>'<img alt="" data-pic="'+id+'" data-part="'+part+'">';
 function card(r,i){const ok=!!r.h&&!live(r), at=r.at, nm=esc(r.name);
   return '<li class="head" data-k="'+r.k+'">'+(r.h&&r.thumb?'<button class="pic" data-act="studio" aria-label="Open '+nm+' in 3D"'+(ok?'':' disabled')+'><img src="'+r.thumb+'" alt="Head of player '+(i+1)+' from four sides"></button>':'')+'<div class="in"><div class="top">'+(r.h?'':'<span class="th"><img src="'+(URLS[r.photo]||'')+'" alt="Photo of player '+(i+1)+'"></span>')+'<div class="mid"><label class="f">File name<input class="t" data-set="name" value="'+nm+'" autocapitalize="characters" autocomplete="off" spellcheck="false"></label></div><button class="x" data-act="drop" aria-label="Remove '+nm+'">×</button></div>'+
   (at==='run'?'<div class="state"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="'+nm+'"><i id="bar"></i></div><div class="pair small soft"><span id="stage"></span><span id="pc"></span></div></div>':at==='wait'?'<p class="state small soft">Waiting to be scanned</p>':r.error?'<p class="state small bad">'+esc(r.error)+'</p>':'')+(r.detail&&DEBUG?'<pre>'+esc(r.detail)+'</pre>':'')+
-  '<div class="acts">'+(ok?'<button class="btn main" data-act="studio">Choose hair</button>'+(r.make?'<span class="small soft">Making the file</span>':r.file&&r.file.key===fileOf(r)?'<button class="btn" data-act="save">Download</button>':'')+'<button class="link" data-act="scan">Scan again</button>':live(r)?'<button class="link" data-act="stop">Stop</button>':at==='fail'?'<button class="btn" data-act="scan">Try again</button>':'')+'</div></div></li>'}
+  '<div class="acts">'+(ok?'<button class="btn main" data-act="studio">Edit in 3D</button>'+(r.make?'<span class="small soft">Making the file</span>':r.file&&r.file.key===fileOf(r)?'<button class="btn" data-act="save">Download</button>':'')+'<button class="link" data-act="scan">Scan again</button>':live(r)?'<button class="link" data-act="stop">Stop</button>':at==='fail'?'<button class="btn" data-act="scan">Try again</button>':'')+'</div></div></li>'}
 function draw(){if(!IX) return; const y=scrollY, L=S.rows, a=document.activeElement, typing=a&&a.dataset.set==='name'&&a.closest('[data-k]'), at=typing&&a.selectionStart;
-  $('#main').innerHTML='<p class="lead" style="margin-top:0">Scan a photo once. Then try any hair on the head in 3D and download the file. Everything is made on your own device.</p><div class="picks one"><label class="pick"><b>Choose photos</b><span>One sheet for each player, up to ten</span><input type="file" id="files" multiple accept="image/*"></label></div>'+
+  $('#main').innerHTML='<p class="lead" style="margin-top:0">Scan a photo once. Then try hair, colors and tattoos on it in 3D and download the file. Everything is made on your own device.</p><div class="picks one"><label class="pick"><b>Choose photos</b><span>One sheet for each player, up to ten</span><input type="file" id="files" multiple accept="image/*"></label></div>'+
    (L.length?'<div class="count" style="margin-top:14px"><span>'+L.length+(L.length>1?' players':' player')+'</span><button class="link" data-act="empty">Remove all</button></div><ol class="heads">'+L.map(card).join('')+'</ol><p class="small soft">Name the file PNG and the ID of the player, for example PNG2177.</p>':'<div class="empty">Choose a photo to begin. A sheet with front, 3/4, side and back views gives the best likeness.</div>')+
    '<details class="more"'+(S.open?' open':'')+'><summary>Options</summary><div class="two">'+sel('head','Head in the photo',[['','Automatic'],['bald','Bald or shaved'],['hair','Has hair']])+sel('eyes','Eyes in the file',[['','Automatic'],['larawan','Iris from the photo'],['laro','Eyes of the game']])+'</div><p class="small soft">Head in the photo is used for the next scan.</p></details>'+
    (OLD.length?'<details class="more"><summary>Earlier files ('+OLD.length+')</summary>'+OLD.slice().reverse().map(j=>'<div class="old"><b>'+esc(j.name)+'.IFF</b><button class="btn" data-act="oldsave" data-id="'+j.id+'">Download</button><button class="link" data-act="oldaway" data-id="'+j.id+'">Delete</button></div>').join('')+'</details>':'');
@@ -342,88 +374,261 @@ function foot(){
 // only what changed is drawn again, so that a tap never lands on a button that was just replaced
 function fill(q,h){const e=$(q); if(!e) return; if(e.dataset.h!==h){e.dataset.h=h; e.innerHTML=h} e.hidden=!h}
 
+/* ---------- tattoo drawings ---------- */
+// drawings of our own to start with; w: laid round an arm or a leg
+const DESIGN=(()=>{
+  const star=(x,n,R,r,a,cx=256,cy=256)=>{x.beginPath(); for(let i=0;i<n*2;i++){const q=a+i*Math.PI/n, l=i%2?r:R; x[i?'lineTo':'moveTo'](cx+Math.cos(q)*l,cy+Math.sin(q)*l)} x.closePath()}, P=(x,d)=>x.fill(new Path2D(d),'evenodd'), L=(x,d,w)=>{x.lineWidth=w; x.stroke(new Path2D(d))};
+  const facets=(x,n,R,r,a)=>{for(let i=0;i<n;i++){const q=a+i*2*Math.PI/n, p=(t,l)=>[256+Math.cos(t)*l,256+Math.sin(t)*l]; x.beginPath(); x.moveTo(256,256); x.lineTo(...p(q,R)); x.lineTo(...p(q+Math.PI/n,r)); x.closePath(); x.fill(); x.beginPath(); x.moveTo(256,256); x.lineTo(...p(q,R)); x.lineTo(...p(q-Math.PI/n,r)); x.closePath(); x.lineWidth=7; x.stroke()}};
+  return [
+  {f:x=>P(x,'M256 20C236 60 232 92 236 140C188 136 150 132 112 108C124 142 124 158 112 192C150 168 188 164 236 160L240 360C240 420 226 452 196 492C236 480 276 480 316 492C286 452 272 420 272 360L276 160C324 164 362 168 400 192C388 158 388 142 400 108C362 132 324 136 276 140C280 92 276 60 256 20Z')},
+  {f:x=>facets(x,5,236,96,-Math.PI/2)},
+  {f:x=>{facets(x,4,240,62,-Math.PI/2); facets(x,4,140,54,-Math.PI/4); x.lineWidth=8; x.beginPath(); x.arc(256,256,166,0,7); x.stroke(); x.lineWidth=4; x.beginPath(); x.arc(256,256,186,0,7); x.stroke()}},
+  {f:x=>{P(x,'M48 180L140 270L190 110L256 250L322 110L372 270L464 180L420 400H92ZM112 372H400V384H112Z'); [[48,160,18],[190,90,18],[322,90,18],[464,160,18]].forEach(c=>{x.beginPath(); x.arc(...c,0,7); x.fill()}); P(x,'M92 418H420V446H92Z')}},
+  {f:x=>P(x,'M300 16L110 290H226L176 496L410 196H280Z')},
+  {f:x=>{x.lineWidth=16; L(x,'M256 462C120 360 52 282 52 190C52 114 108 66 168 66C210 66 240 90 256 124C272 90 302 66 344 66C404 66 460 114 460 190C460 282 392 360 256 462Z',16); P(x,'M256 410C158 332 96 268 96 196C96 146 130 112 170 112C150 150 150 200 176 250C196 290 226 340 256 410Z')}},
+  {f:x=>{for(const s of [-1,1]){x.save(); x.translate(256,0); x.scale(s,1); for(let i=0;i<7;i++){const l=228-i*20,y=150+i*30; x.beginPath(); x.moveTo(14,y-14+i*6); x.bezierCurveTo(70,y-70+i*8,l*.7,y-60+i*12,l,y-52+i*24); x.bezierCurveTo(l*.86,y-4+i*14,l*.5,y+14+i*4,14,y+10+i*4); x.closePath(); x.fill()} x.restore()}}},
+  {f:x=>{x.save(); x.translate(256,256); for(let r=0;r<4;r++){const n=5-(r>2?2:0), R=214-r*52; for(let i=0;i<n;i++){x.save(); x.rotate(i*2*Math.PI/n+r*.62); x.beginPath(); x.moveTo(-R*.52,-R*.16); x.bezierCurveTo(-R*.62,-R*.86,-R*.1,-R*1.04,R*.06,-R*.94); x.bezierCurveTo(R*.5,-R*1.06,R*.72,-R*.5,R*.5,-R*.1); x.bezierCurveTo(R*.34,-R*.6,-R*.22,-R*.66,-R*.52,-R*.16); x.closePath(); x.globalCompositeOperation='destination-out'; x.lineWidth=20; x.stroke(); x.globalCompositeOperation='source-over'; x.fill(); x.restore()}} x.beginPath(); x.arc(0,0,22,0,7); x.fill(); x.restore()}},
+  {f:x=>{for(let i=0;i<16;i++){x.save(); x.translate(256,256); x.rotate(i*Math.PI/8); x.beginPath(); if(i%2){x.moveTo(-14,-128); x.quadraticCurveTo(-26,-180,6,-214); x.quadraticCurveTo(6,-170,16,-126)}else{x.moveTo(-22,-126); x.lineTo(0,-242); x.lineTo(22,-126)} x.fill(); x.restore()} x.lineWidth=14; x.beginPath(); x.arc(256,256,104,0,7); x.stroke(); x.beginPath(); x.arc(256,256,76,0,7); x.fill()}},
+  {f:x=>{P(x,'M330 40C210 60 120 150 120 262C120 384 220 474 340 474C380 474 410 464 436 448C330 440 250 360 250 256C250 160 290 88 330 40Z'); star(x,5,54,22,-Math.PI/2,362,200); x.fill(); star(x,5,30,12,-Math.PI/2,330,322); x.fill()}},
+  {f:x=>{x.lineWidth=12; x.beginPath(); x.arc(256,256,216,0,7); x.stroke(); L(x,'M256 40V472M40 256H472M104 104C196 190 196 322 104 408M408 104C316 190 316 322 408 408',12)}},
+  {f:x=>{x.lineJoin='round'; L(x,'M130 70H382L476 196L256 470L36 196ZM36 196H476M130 70L176 196L256 470L336 196L382 70M176 196L256 70L336 196',13)}},
+  {w:5,h:200,f:x=>{x.fillRect(0,0,512,16); x.fillRect(0,184,512,16); for(const s of [0,256]){x.save(); x.translate(s,0); P(x,'M0 168C60 150 92 118 96 64C112 92 108 124 92 150C132 132 168 96 172 36C196 84 186 130 160 158C190 152 214 138 232 108C236 138 244 160 256 168V176H0Z'); x.restore()}}},
+  {w:4,h:150,f:x=>{x.lineCap='round'; x.lineWidth=12; x.beginPath(); for(let i=0;i<=64;i++) x.lineTo(i*8,75+Math.sin(i/64*Math.PI*4)*20); x.stroke(); x.beginPath(); for(let i=0;i<=64;i++) x.lineTo(i*8,75-Math.sin(i/64*Math.PI*4)*20); x.stroke(); x.lineWidth=10; for(const c of [64,192,320,448]){L(x,`M${c-34} 20L${c+34} 130M${c+34} 20L${c-34} 130`,10); L(x,`M${c-8} 50V100M${c+8} 50V100`,12)}}},
+  {w:4,h:170,f:x=>{x.lineWidth=17; for(const c of [0,256,512]){x.beginPath(); x.ellipse(c,85,92,52,0,0,7); x.stroke()} for(const c of [128,384]){x.beginPath(); x.roundRect(c-66,72,132,26,13); x.fill()}}},
+  {w:5,h:190,f:x=>{x.fillRect(0,0,512,20); x.fillRect(0,170,512,20); for(let i=0;i<8;i++){P(x,`M${i*64+4} 156L${i*64+32} 34L${i*64+60} 156ZM${i*64+20} 142H${i*64+44}L${i*64+32} 86Z`)}}}
+  ].map((d,i)=>({id:'d'+(i+1),...d}))})();
+const INKED='#14151C';
+function drawn(d){const c=document.createElement('canvas'); c.width=512; c.height=d.h||512; const x=c.getContext('2d'); x.fillStyle=x.strokeStyle=INKED; d.f(x); return c}
+// words as a tattoo
+const HAND=[['700 180px "Dancing Script","Snell Roundhand",cursive','Script'],['700 170px "Noto Serif",Georgia,serif','Classic'],['900 190px "Roboto Condensed","sans-serif-condensed","Arial Narrow",sans-serif','Block']];
+function words(t,k){const c=document.createElement('canvas'); let x=c.getContext('2d'); x.font=HAND[k][0]; const m=x.measureText(t), w=Math.ceil(Math.min(2000,m.width+70)); c.width=w; c.height=290; x=c.getContext('2d'); x.font=HAND[k][0]; x.fillStyle=INKED; x.textAlign='center'; x.textBaseline='middle'; x.fillText(t,w/2,148,w-20); return trimmed(c)}
+function trimmed(c){const w=c.width,h=c.height,d=c.getContext('2d').getImageData(0,0,w,h).data; let a=w,b=h,e=-1,f=-1; for(let y=0;y<h;y++) for(let x=0;x<w;x++) if(d[(y*w+x)*4+3]>14){if(x<a)a=x; if(x>e)e=x; if(y<b)b=y; if(y>f)f=y} if(e<0) return null; a=Math.max(0,a-3); b=Math.max(0,b-3); e=Math.min(w-1,e+3); f=Math.min(h-1,f+3); const o=document.createElement('canvas'); o.width=e-a+1; o.height=f-b+1; o.getContext('2d').drawImage(c,-a,-b); return o}
+// a picture from the phone: paper becomes see-through, the drawing stays
+function cutout(bm){
+  const k=Math.min(1,1024/Math.max(bm.width,bm.height)), w=Math.max(1,Math.round(bm.width*k)), h=Math.max(1,Math.round(bm.height*k)), c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(bm,0,0,w,h); const I=x.getImageData(0,0,w,h), d=I.data; let clear=0; for(let i=3;i<d.length;i+=16) if(d[i]<250) clear++; if(clear>d.length/16*.01) return {c:trimmed(c)||c,plain:true};
+  const E=[], see=(a,b)=>{const i=(b*w+a)*4; E.push([Math.min(d[i],d[i+1],d[i+2]),Math.max(d[i],d[i+1],d[i+2])])}; for(let a=0;a<w;a+=2){see(a,1); see(a,h-2)} for(let b=0;b<h;b+=2){see(1,b); see(w-2,b)}
+  const at=(j,q)=>E.map(e=>e[j]).sort((a,b)=>a-b)[Math.floor((E.length-1)*q)], lo=at(0,.08), hi=at(1,.92);
+  if(lo>150){const b=Math.min(lo-4,246); for(let i=0;i<d.length;i+=4){const m=Math.min(d[i],d[i+1],d[i+2]); let a=Math.max(0,Math.min(1,(b-m)/b*1.12)); for(let j=0;j<3;j++) d[i+j]=a>.02?Math.max(0,Math.min(255,(d[i+j]-(1-a)*b)/a)):0; d[i+3]=a*255}}
+  else if(hi<90){let s=0,n=0; for(let i=0;i<d.length;i+=40){s+=Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]); n++} const grey=s/n<14; for(let i=0;i<d.length;i+=4){const m=Math.max(d[i],d[i+1],d[i+2]), a=Math.max(0,Math.min(1,(m-hi-4)/(251-hi))); for(let j=0;j<3;j++) d[i+j]=grey?[20,21,28][j]:a>.02?Math.min(255,d[i+j]/Math.max(a,.15)):0; d[i+3]=a*255}}
+  else return {c,plain:false};
+  x.putImageData(I,0,0); return {c:trimmed(c)||c,plain:true}}
+
 /* ---------- the head in 3D, where the hair is chosen ---------- */
 const dlg=$('#dlg'); let D=null;
 const VS=`#version 300 es
 in vec3 p,m; in vec2 u; uniform mat4 V; uniform mat3 R; uniform vec3 C; out vec3 N,Q,W; out vec2 U;
 void main(){W=p; Q=R*(p-C); N=R*m; U=u; gl_Position=V*vec4(p,1.);}`;
 const FS=`#version 300 es
-precision highp float; in vec3 N,Q,W; in vec2 U; uniform sampler2D A,B,O; uniform int K; uniform vec3 X; uniform float D; out vec4 c;
+precision highp float; in vec3 N,Q,W; in vec2 U; uniform sampler2D A,B,O; uniform int K; uniform vec3 X; uniform float D; uniform sampler2D I; uniform vec2 Y; uniform vec4 Z; out vec4 c;
 vec3 lin(vec3 x){return pow(x,vec3(2.2));}
-void main(){vec4 t=texture(A,U); float a=K==2||K==3?t.a:1.; if(K==2){a=clamp((a-.5)/max(fwidth(a),.08)+.5,0.,1.); if(X.z>.5?a<.02||a>.98:a<.98) discard;}
+void main(){vec4 t=texture(A,U); if(Z.a>0.){float q=clamp(pow(max(dot(t.rgb,vec3(.3,.59,.11)),1e-4)/Z.a,.75),.3,1.7); t.rgb=Z.rgb*min(q,1.)+(1.-Z.rgb)*clamp((q-1.)*.14,0.,.1);} float a=K==2||K==3?t.a:1.; if(K==2){a=clamp((a-.5)/max(fwidth(a),.08)+.5,0.,1.); if(X.z>.5?a<.02||a>.98:a<.98) discard;}
  vec3 n=normalize(N), v=normalize(vec3(0.,0.,D)-Q); if(!gl_FrontFacing) n=-n;
  if(X.x>.5){vec2 b=texture(B,U).xy*2.-1.; vec3 dx=dFdx(Q),dy=dFdy(Q); vec2 ux=dFdx(U),uy=dFdy(U); vec3 q=cross(dy,n),r=cross(n,dx); vec3 T=q*ux.x+r*uy.x,S=q*ux.y+r*uy.y; float i=inversesqrt(max(max(dot(T,T),dot(S,S)),1e-12)); n=normalize(n+(T*b.x+S*b.y)*i*(gl_FrontFacing?1.:-1.)*.9);}
- float o=X.y>.5?pow(texture(O,U).r,1.4):1.; vec3 k=lin(t.rgb); if(K==0&&X.x<.5&&W.y<4.&&W.y>-42.&&abs(W.x)<25.) k=vec3(.012,.016,.035);
+ float o=X.y>.5?pow(texture(O,U).r,1.4):1.; vec3 k=lin(t.rgb)*Y.y; if(Y.x>.5){vec4 q=texture(I,U); if(q.a>.003) k=mix(k,lin(min(q.rgb/q.a,vec3(1.)))*(.35+.65*clamp(dot(k,vec3(.2126,.7152,.0722))/.45,0.,1.2))+.012,q.a);}
+ if(K==0&&X.x<.5&&W.y<4.&&W.y>-42.&&abs(W.x)<25.) k=vec3(.012,.016,.035);
  vec3 L1=normalize(vec3(-.45,.55,.75)),L2=normalize(vec3(.8,.15,.45)),L3=normalize(vec3(.2,.5,-.9)); float w=K==2?.45:.18;
  float d1=clamp((dot(n,L1)+w)/(1.+w),0.,1.),d2=clamp((dot(n,L2)+w)/(1.+w),0.,1.),d3=clamp(dot(n,L3),0.,1.); vec3 h=normalize(L1+v);
  float g=K==1?90.:K==2?18.:22., z=K==1?.55:K==2?.03:.05; vec3 e=k*(vec3(1.34,1.27,1.20)*d1+vec3(.34,.40,.52)*d2+vec3(.30,.34,.42)*d3*.6+(vec3(.34,.37,.44)+.12*n.y)*o)+z*pow(max(dot(n,h),0.),g)*(K==1?1.:o);
  if(!gl_FrontFacing&&K==0) e*=.25; if(K==3) e=k; e=e/(1.+.18*e); c=vec4(pow(e,vec3(1./2.2))*a,a);}`;
-function viewer(cv,buf,still,worn_){
+// a tattoo is laid on in the layout of the skin picture: every texel knows its place on the body (P) and looks up what the picture shows there
+const IVS=`#version 300 es
+void main(){gl_Position=vec4(vec2[3](vec2(-1.,-1.),vec2(3.,-1.),vec2(-1.,3.))[gl_VertexID],0.,1.);}`;
+const IFS=`#version 300 es
+precision highp float; precision highp int; uniform highp sampler2D P; uniform sampler2D N,I; uniform vec3 p0,n0,u0; uniform vec3 l0; uniform vec2 size,rot; uniform float op,sel,copies; uniform int lim; uniform vec4 Ax[15]; uniform vec3 Ex[15]; out vec4 c;
+const float PI=3.14159265;
+vec2 along(vec3 p){float b=1e9; vec2 o=vec2(0.); for(int i=0;i<14;i++){vec3 a=Ax[i].xyz,d=Ax[i+1].xyz-a; float t=dot(p-a,d)/dot(d,d); t=clamp(t,i==0?-1.:0.,i==13?2.:1.); vec3 q=p-a-d*t; float l=dot(q,q); if(l<b){b=l; vec3 k=normalize(d),e=mix(Ex[i],Ex[i+1],clamp(t,0.,1.)); e=normalize(e-k*dot(e,k)); o=vec2(mix(Ax[i].w,Ax[i+1].w,t),atan(dot(q,cross(k,e)),dot(q,e)));}} return o;}
+void main(){ivec2 ij=ivec2(gl_FragCoord.xy); vec4 a=texelFetch(P,ij,0); if(a.w<-.5) discard; int t=int(a.w+.5); vec2 u; float k=1.;
+ if(lim>0&&lim<5&&(t==lim||lim<3&&t==lim+4)){vec2 s=along(a.xyz); float h=s.y-l0.y; h-=2.*PI*floor(h/(2.*PI)+.5); u=vec2(-h*l0.z,l0.x-s.x);}
+ else{if(copies>0.||lim>2&&lim<5) discard; vec3 d=a.xyz-p0; vec2 q=vec2(dot(d,cross(u0,n0)),dot(d,u0)); float l=length(q); u=l>1e-4?q/l*length(d):q; k=smoothstep(-.35,.1,dot(texelFetch(N,ij,0).xyz*2.-1.,n0));}
+ vec2 z; if(copies>0.){z=vec2(fract(u.x/(2.*PI*l0.z)*copies+.5),u.y/size.y+.5);} else {u=vec2(u.x*rot.x+u.y*rot.y,u.y*rot.x-u.x*rot.y); z=u/size+.5;}
+ vec2 e=min(z,1.-z)*size; if(copies>0.) e.x=9.; if(min(e.x,e.y)<0.) discard; vec2 x=dFdx(z),y=dFdy(z); float m=.03; x*=min(1.,m/max(length(x),1e-6)); y*=min(1.,m/max(length(y),1e-6));
+ c=textureGrad(I,vec2(z.x,1.-z.y),x,y)*op*k; if(sel>0.&&min(e.x,e.y)<sel) c=mix(c,vec4(1.,.58,.25,1.),.9);}`;
+const upright=d=>{const v=[d[2],0,-d[0]], c=-d[1], k=1/(1+c), K=[[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]; return [0,1,2].map(i=>[0,1,2].map(j=>(i===j?1:0)+K[i][j]+k*[0,1,2].reduce((s,n)=>s+K[i][n]*K[n][j],0)))};
+// middle light of the strands in a hair picture
+function middle(b){const c=document.createElement('canvas'), n=128; c.width=c.height=n; const x=c.getContext('2d',{willReadFrequently:true}); x.imageSmoothingEnabled=false; x.drawImage(b,0,0,n,n); const d=x.getImageData(0,0,n,n).data, L=[]; for(let i=0;i<d.length;i+=4) if(d[i+3]>153) L.push((d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255); L.sort((a,b)=>a-b); return Math.max(.02,L.length?L[L.length>>1]:.2)}
+function viewer(cv,buf,still,worn_,on){
   const gl=cv.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true}); if(!gl) throw Error('This browser cannot show the 3D view. Use Chrome.');
   const sh=(k,t)=>{const s=gl.createShader(k); gl.shaderSource(s,t); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s)); return s}, pr=gl.createProgram(); gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS)); gl.linkProgram(pr); if(!gl.getProgramParameter(pr,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(pr)); gl.useProgram(pr);
-  const un=n=>gl.getUniformLocation(pr,n), uV=un('V'),uR=un('R'),uC=un('C'),uK=un('K'),uX=un('X'),uD=un('D'); ['A','B','O'].forEach((n,i)=>gl.uniform1i(un(n),i));
+  const un=n=>gl.getUniformLocation(pr,n), uV=un('V'),uR=un('R'),uC=un('C'),uK=un('K'),uX=un('X'),uD=un('D'),uY=un('Y'),uZ=un('Z'); ['A','B','O','I'].forEach((n,i)=>gl.uniform1i(un(n),i));
   const aniso=gl.getExtension('EXT_texture_filter_anisotropic'); let alive=true, need=true;
   // one file: its meshes and its pictures.  The head is one, the hair that is put on it another
   function load(buf){
-    const dv=new DataView(buf), hl=dv.getUint32(4,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))), at=8+hl, cut=a=>new Uint8Array(buf,at+a[0],a[1]), B=[], TX=H.images.map(()=>null);
+    const dv=new DataView(buf), hl=dv.getUint32(4,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))), at=8+hl, cut=a=>new Uint8Array(buf,at+a[0],a[1]), B=[], TX=H.images.map(()=>null), LUM=[];
     const buffer=(t,a)=>{const b=gl.createBuffer(); gl.bindBuffer(t,b); gl.bufferData(t,cut(a),gl.STATIC_DRAW); B.push(b)};
-    const M=H.meshes.map(m=>{const a=gl.createVertexArray(); gl.bindVertexArray(a); [['p',3],['m',3],['u',2]].forEach(([n,k])=>{const l=gl.getAttribLocation(pr,n); buffer(gl.ARRAY_BUFFER,m[n]); if(l>=0){gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0)}}); buffer(gl.ELEMENT_ARRAY_BUFFER,m.t); gl.bindVertexArray(null); return {...m,a,TX}});
-    const ready=Promise.all(H.images.map(async(im,i)=>{const b=await createImageBitmap(new Blob([cut(im.at)],{type:im.type}),{premultiplyAlpha:'none',colorSpaceConversion:'none'}); if(!alive) return; const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); if(aniso) gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,4); TX[i]=t; need=true}));
-    return {H,M,TX,ready,drop(){M.forEach(m=>gl.deleteVertexArray(m.a)); B.forEach(b=>gl.deleteBuffer(b)); TX.forEach(t=>t&&gl.deleteTexture(t))}}}
+    const M=H.meshes.map(m=>{const f=(k,T)=>new T(buf,at+k[0],k[1]/4), a=gl.createVertexArray(); gl.bindVertexArray(a); [['p',3],['m',3],['u',2]].forEach(([n,k])=>{const l=gl.getAttribLocation(pr,n); buffer(gl.ARRAY_BUFFER,m[n]); if(l>=0){gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,k,gl.FLOAT,false,0,0)}}); buffer(gl.ELEMENT_ARRAY_BUFFER,m.t); gl.bindVertexArray(null); return {...m,a,TX,P:f(m.p,Float32Array),N:f(m.m,Float32Array),U:f(m.u,Float32Array),T:f(m.t,Uint32Array)}});
+    const ready=Promise.all(H.images.map(async(im,i)=>{const b=await createImageBitmap(new Blob([cut(im.at)],{type:im.type}),{premultiplyAlpha:'none',colorSpaceConversion:'none'}); if(!alive) return; LUM[i]=im.type==='image/png'?()=>middle(b):null; const t=gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); if(aniso) gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,4); TX[i]=t; need=true}));
+    return {H,M,TX,LUM,ready,image:i=>new Blob([cut(H.images[i].at)],{type:H.images[i].type}),drop(){M.forEach(m=>gl.deleteVertexArray(m.a)); B.forEach(b=>gl.deleteBuffer(b)); TX.forEach(t=>t&&gl.deleteTexture(t))}}}
   const own=load(buf), ready=own.ready; let M=own.M, worn=null, turnNo=0;
-  const base=still?{c:[0,64.9,2],h:38}:{c:[0,66.6,2],h:42}; let yaw=-.45,pitch=.04,zoom=1,pan=[0,0],vy=0,vp=0,band=worn_!==false,idle=!still&&!matchMedia('(prefers-reduced-motion:reduce)').matches,last=0,goal=null;
+  const ONE=[[1,0,0],[0,1,0],[0,0,1]], HEAD={c:still?[0,64.9,2]:[0,66.6,2],h:still?38:42,d:95,Z:ONE,show:null}; let base=HEAD,cam=null,yaw=-.45,pitch=.04,zoom=1,pan=[0,0],vy=0,vp=0,band=worn_!==false,idle=!still&&!matchMedia('(prefers-reduced-motion:reduce)').matches,last=0,goal=null;
   function draw(now){if(!alive) return; requestAnimationFrame(draw); const dt=Math.min(.05,(now-last)/1000); last=now; if(!cv.clientWidth) return;
     if(goal!==null){const d=goal-yaw; yaw+=d*Math.min(1,dt*9); need=true; if(Math.abs(d)<.004){yaw=goal; goal=null}} else if(idle&&!T.size){yaw+=dt*.45; need=true} else if(!T.size&&(Math.abs(vy)>.02||Math.abs(vp)>.02)){yaw+=vy*dt; pitch=Math.max(-1.3,Math.min(1.3,pitch+vp*dt)); const k=Math.exp(-dt*4.5); vy*=k; vp*=k; need=true}
     const r=Math.min(2,devicePixelRatio||1), w=Math.round(cv.clientWidth*r), h=Math.round(cv.clientHeight*r); if(cv.width!==w||cv.height!==h){cv.width=w; cv.height=h; need=true} if(!need) return; need=false; paint(w,h)}
   function paint(w,h){
-    const asp=w/h, half=base.h/2/zoom*Math.max(1,.80/asp), dist=95, cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
-    const X=[[cy,0,sy],[sp*sy,cp,-sp*cy],[-cp*sy,sp,cp*cy]], C=base.c, n=dist*.35, f=dist*2.2, F=dist/half;
+    const asp=w/h, half=base.h/2/zoom*Math.max(1,.80/asp), dist=base.d, cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch);
+    const X=[[cy,0,sy],[sp*sy,cp,-sp*cy],[-cp*sy,sp,cp*cy]].map(v=>[0,1,2].map(j=>v[0]*base.Z[0][j]+v[1]*base.Z[1][j]+v[2]*base.Z[2][j])), C=base.c, n=dist*.35, f=dist*2.2, F=dist/half;
     const q=[0,1,2].map(i=>-(X[i][0]*C[0]+X[i][1]*C[1]+X[i][2]*C[2])); q[0]+=pan[0]*half; q[1]+=pan[1]*half; q[2]-=dist;
-    const P=[[F/asp,0,0,0],[0,F,0,0],[0,0,-(f+n)/(f-n),-2*f*n/(f-n)],[0,0,-1,0]], E=[[...X[0],q[0]],[...X[1],q[1]],[...X[2],q[2]],[0,0,0,1]], V=new Float32Array(16); for(let i=0;i<4;i++) for(let j=0;j<4;j++){let s=0; for(let k=0;k<4;k++) s+=P[i][k]*E[k][j]; V[j*4+i]=s}
-    gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.uniformMatrix4fv(uV,false,V); gl.uniformMatrix3fv(uR,false,[X[0][0],X[1][0],X[2][0],X[0][1],X[1][1],X[2][1],X[0][2],X[1][2],X[2][2]]); gl.uniform3fv(uC,C); gl.uniform1f(uD,dist);
-    const put=(m,K,soft)=>{const TX=m.TX, c=m.kind==='skin'&&worn&&worn.H.face!==undefined?worn.TX[worn.H.face]:TX[m.map]; if(!c) return; const a=m.bump!==undefined&&TX[m.bump], o=m.ao!==undefined&&TX[m.ao]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,c); if(a){gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,a)} if(o){gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,o)} gl.uniform1i(uK,K); gl.uniform3f(uX,a?1:0,o?1:0,soft?1:0); gl.bindVertexArray(m.a); gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
-    gl.disable(gl.BLEND); gl.depthMask(true); M.forEach(m=>{if(m.kind==='skin'||m.kind==='plain'||m.kind==='band'&&band) put(m,0); if(m.kind==='eye') put(m,1); if(m.kind==='hair') put(m,2)});
-    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); M.forEach(m=>{if(m.kind==='film') put(m,3)}); M.forEach(m=>{if(m.kind==='hair') put(m,2,true)}); gl.depthMask(true)}
-  const T=new Map(); let t0=0;
-  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId); T.set(e.pointerId,[e.clientX,e.clientY]); idle=false; goal=null; vy=vp=0; t0=performance.now()};
-  cv.onpointermove=e=>{const o=T.get(e.pointerId); if(!o) return; const x=e.clientX,y=e.clientY,s=cv.clientHeight; if(T.size===1){const a=(x-o[0])/s*3.4,b=(y-o[1])/s*2.6,now=performance.now(),d=Math.max(.008,(now-t0)/1000); t0=now; yaw+=a; pitch=Math.max(-1.3,Math.min(1.3,pitch+b)); vy=.6*vy+.4*a/d; vp=.6*vp+.4*b/d} else{const k=[...T.keys()].find(i=>i!==e.pointerId), z=T.get(k), D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]); zoom=Math.max(.6,Math.min(7,zoom*D([x,y],z)/Math.max(20,D(o,z)))); pan[0]+=(x-o[0])/s; pan[1]-=(y-o[1])/s} T.set(e.pointerId,[x,y]); need=true};
-  cv.onpointerup=cv.onpointercancel=e=>{T.delete(e.pointerId); if(performance.now()-t0>90) vy=vp=0};
+    const P=[[F/asp,0,0,0],[0,F,0,0],[0,0,-(f+n)/(f-n),-2*f*n/(f-n)],[0,0,-1,0]], E=[[...X[0],q[0]],[...X[1],q[1]],[...X[2],q[2]],[0,0,0,1]], V=new Float32Array(16); cam={X,q,F,asp}; for(let i=0;i<4;i++) for(let j=0;j<4;j++){let s=0; for(let k=0;k<4;k++) s+=P[i][k]*E[k][j]; V[j*4+i]=s}
+    if(INK.dirty) soak(); gl.useProgram(pr); gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.uniformMatrix4fv(uV,false,V); gl.uniformMatrix3fv(uR,false,[X[0][0],X[1][0],X[2][0],X[0][1],X[1][1],X[2][1],X[0][2],X[1][2],X[2][2]]); gl.uniform3fv(uC,C); gl.uniform1f(uD,dist);
+    const SEE=base.show?BODY?BODY.M.filter(m=>base.show.includes(m.limb)):[]:M;
+    const put=(m,K,soft)=>{const TX=m.TX, k=m.kind==='skin'?INK.face:m.kind==='body'?INK.body:null, y=k&&k.any, z=m.part&&dye[m.part], c=m.kind==='skin'&&worn&&worn.H.face!==undefined?worn.TX[worn.H.face]:TX[m.map]; if(!c) return; const a=m.bump!==undefined&&TX[m.bump], o=m.ao!==undefined&&TX[m.ao]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,c); if(a){gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,a)} if(o){gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,o)} if(y){gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,k.tex)} gl.uniform2f(uY,y?1:0,m.kind==='body'?glow:1); z?gl.uniform4f(uZ,...z.c,z.m):gl.uniform4f(uZ,0,0,0,0); gl.uniform1i(uK,K); gl.uniform3f(uX,a?1:0,o?1:0,soft?1:0); gl.bindVertexArray(m.a); gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
+    gl.disable(gl.BLEND); gl.depthMask(true); SEE.forEach(m=>{if(m.kind==='skin'||m.kind==='body'||m.kind==='plain'||m.kind==='band'&&band) put(m,0); if(m.kind==='eye') put(m,1); if(m.kind==='hair') put(m,2)});
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); SEE.forEach(m=>{if(m.kind==='film') put(m,3)}); SEE.forEach(m=>{if(m.kind==='hair') put(m,2,true)}); gl.depthMask(true)}
+  let BODY=null, glow=1; const dye={hair:null,beard:null}, INK={dirty:false,list:[],sel:-1,pics:new Map(),size:1024,face:{M:[own.M.find(m=>m.kind==='skin')],any:false},body:{M:null,any:false},prog:null};
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2], cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], unit=a=>{const l=Math.hypot(...a)||1; return a.map(x=>x/l)};
+  // the place on the skin under a point of the screen: {limb,P,N}
+  function hit(sx,sy){
+    if(!cam) return null; const b=cv.getBoundingClientRect(), x=(sx-b.left)/b.width*2-1, y=1-(sy-b.top)/b.height*2, {X,q,F,asp}=cam, dv=[x*asp/F,y/F,-1], back=v=>[0,1,2].map(j=>X[0][j]*v[0]+X[1][j]*v[1]+X[2][j]*v[2]), o=back(q.map(v=>-v)), d=back(dv); let best=1e9, r=null;
+    const L=base.show?BODY.M.filter(m=>base.show.includes(m.limb)):[INK.face.M[0]];
+    for(const m of L){const P=m.P,T=m.T; for(let i=0;i<T.length;i+=3){const a=T[i]*3,b=T[i+1]*3,c=T[i+2]*3, ax=P[a],ay=P[a+1],az=P[a+2], ux=P[b]-ax,uy=P[b+1]-ay,uz=P[b+2]-az, vx=P[c]-ax,vy_=P[c+1]-ay,vz=P[c+2]-az, hx=d[1]*vz-d[2]*vy_,hy=d[2]*vx-d[0]*vz,hz=d[0]*vy_-d[1]*vx, k=ux*hx+uy*hy+uz*hz; if(k<1e-9&&k>-1e-9) continue; const f=1/k, sx_=o[0]-ax,sy_=o[1]-ay,sz=o[2]-az, u=f*(sx_*hx+sy_*hy+sz*hz); if(u<0||u>1) continue; const qx=sy_*uz-sz*uy,qy=sz*ux-sx_*uz,qz=sx_*uy-sy_*ux, v=f*(d[0]*qx+d[1]*qy+d[2]*qz); if(v<0||u+v>1) continue; const t=f*(vx*qx+vy_*qy+vz*qz); if(t>0&&t<best){best=t; const w=1-u-v,N=m.N; r={limb:m.limb||0,P:[o[0]+d[0]*t,o[1]+d[1]*t,o[2]+d[2]*t],N:unit([0,1,2].map(j=>N[a+j]*w+N[b+j]*u+N[c+j]*v))}}}}
+    return r&&{limb:r.limb,P:r.P.map(v=>+v.toFixed(3)),N:r.N.map(v=>+v.toFixed(4))}}
+  // where a place of the body is on the screen
+  const spot=p=>{const b=cv.getBoundingClientRect(), {X,q,F,asp}=cam, v=[0,1,2].map(i=>dot(X[i],p)+q[i]); return [b.left+(1-v[0]*F/asp/v[2])/2*b.width,b.top+(1+v[1]*F/v[2])/2*b.height]};
+  // along an arm or a leg: how far from its top, the angle round it, the distance from its middle
+  function along(k,p){const A=BODY.H.axes[k]; let b=1e9,o=null; for(let i=0;i<14;i++){const a=A[i], d=sub(A[i+1],a), t=Math.max(i?0:-1,Math.min(i<13?1:2,dot(sub(p,a),d)/dot(d,d))), q=sub(p,a).map((v,j)=>v-d[j]*t), l=dot(q,q); if(l<b){b=l; const n=unit(d), c=Math.max(0,Math.min(1,t)); let e=[4,5,6].map(j=>a[j]*(1-c)+A[i+1][j]*c); const g=dot(e,n); e=unit(e.map((v,j)=>v-n[j]*g)); o=[a[3]+(A[i+1][3]-a[3])*t,Math.atan2(dot(q,cross(n,e)),dot(q,e)),Math.sqrt(l)]}} return o}
+  // everything the shader needs to lay one tattoo on
+  function frame(d){const n=d.N; let up=Math.abs(n[1])>.9?[0,0,-Math.sign(n[1])]:[0,1,0]; const arm={1:1,2:2,5:1,6:2}[d.limb]; if(arm&&BODY){const A=BODY.H.axes[arm], i=d.limb>4?10:4; up=unit(sub(A[i],A[i+3]))} const g=dot(up,n); up=unit(up.map((v,j)=>v-n[j]*g)); const ring=d.limb>0&&d.limb<5&&BODY, l=ring?along(d.limb,d.P):[0,0,1], p=INK.pics.get(d.pic), h=p?p.h/p.w:1, wrap=d.wrap&&ring; return {up,l:[l[0],l[1],Math.max(1.5,l[2])],size:wrap?[d.size,d.size*h]:[d.size,d.size*h],copies:wrap?Math.max(1,Math.round(2*Math.PI*Math.max(1.5,l[2])/d.size)):0,limb:ring||d.limb>4?d.limb:0}}
+  // is this place inside of a tattoo?
+  function inside(d,h,more){const f=frame(d); let u; if(f.limb>0&&f.limb<5){if(h.limb!==f.limb&&!(f.limb<3&&h.limb===f.limb+4)) return false; const s=along(f.limb,h.P); let a=s[1]-f.l[1]; a-=2*Math.PI*Math.floor(a/(2*Math.PI)+.5); u=[-a*f.l[2],f.l[0]-s[0]]; if(f.copies) return Math.abs(u[1])<f.size[1]/2+more} else {const q=sub(h.P,d.P), r=cross(f.up,d.N), a=dot(q,r), b=dot(q,f.up), l=Math.hypot(a,b), k=l>1e-4?Math.hypot(...q)/l:1; u=[a*k,b*k]} const c=Math.cos(d.rot), s=Math.sin(d.rot); return Math.abs(u[0]*c+u[1]*s)<f.size[0]/2+more&&Math.abs(u[1]*c-u[0]*s)<f.size[1]/2+more}
+  // the place on the body of every texel of a skin picture, a little past the edges
+  function places(t){
+    const S=INK.size, P=new Float32Array(S*S*4).fill(-1), N=new Uint8Array(S*S*4);
+    for(const m of t.M){const p=m.P,u=m.U,n=m.N,T=m.T,w=m.limb||0; for(let i=0;i<T.length;i+=3){const a=T[i],b=T[i+1],c=T[i+2], ou=Math.floor((u[a*2]+u[b*2]+u[c*2])/3), ov=Math.floor((u[a*2+1]+u[b*2+1]+u[c*2+1])/3), ax=(u[a*2]-ou)*S-.5,ay=(u[a*2+1]-ov)*S-.5,bx=(u[b*2]-ou)*S-.5,by=(u[b*2+1]-ov)*S-.5,cx=(u[c*2]-ou)*S-.5,cy=(u[c*2+1]-ov)*S-.5, k=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy); if(Math.abs(k)<1e-9) continue;
+      const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.5)),x1=Math.min(S-1,Math.floor(Math.max(ax,bx,cx)+.5)),y0=Math.max(0,Math.ceil(Math.min(ay,by,cy)-.5)),y1=Math.min(S-1,Math.floor(Math.max(ay,by,cy)+.5));
+      for(let y=y0;y<=y1;y++) for(let x=x0;x<=x1;x++){const f=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/k, g=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/k, h=1-f-g; if(f<-.03||g<-.03||h<-.03) continue; const o=(y*S+x)*4; for(let j=0;j<3;j++){P[o+j]=p[a*3+j]*f+p[b*3+j]*g+p[c*3+j]*h; N[o+j]=(n[a*3+j]*f+n[b*3+j]*g+n[c*3+j]*h)*127.5+127.5} P[o+3]=w}}}
+    let E=[]; for(let y=1;y<S-1;y++) for(let x=1;x<S-1;x++){const i=y*S+x; if(P[i*4+3]>=0&&(P[i*4-1]<0||P[i*4+7]<0||P[(i-S)*4+3]<0||P[(i+S)*4+3]<0)) E.push(i)}
+    for(let r=0;r<6;r++){const Q=[]; for(const i of E) for(const j of [i-1,i+1,i-S,i+S]) if(j>=0&&j<S*S&&P[j*4+3]<0){for(let c=0;c<4;c++) P[j*4+c]=P[i*4+c]; for(let c=0;c<3;c++) N[j*4+c]=N[i*4+c]; Q.push(j)} E=Q.filter(i=>i>S&&i<S*S-S)}
+    const tex=(f,g,ty,d)=>{const x=gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,x); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.texImage2D(gl.TEXTURE_2D,0,f,S,S,0,g,ty,d); [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER].forEach(k=>gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)); return x};
+    t.P=tex(gl.RGBA32F,gl.RGBA,gl.FLOAT,P); t.N=tex(gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,N)}
+  function sheet(t,mips){const x=gl.createTexture(), f=gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,x); gl.texStorage2D(gl.TEXTURE_2D,mips?11:1,gl.RGBA8,INK.size,INK.size); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mips?gl.LINEAR_MIPMAP_LINEAR:gl.NEAREST); if(mips&&aniso) gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,4); gl.bindFramebuffer(gl.FRAMEBUFFER,f); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,x,0); return [x,f]}
+  function stamp(t,d,sel){
+    const p=INK.pics.get(d.pic); if(!p) return; const f=frame(d), L=INK.un, A=f.limb>0&&f.limb<5?BODY.H.axes[f.limb]:null; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,t.P); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,t.N); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,p.tex);
+    gl.uniform3fv(L.p0,d.P); gl.uniform3fv(L.n0,d.N); gl.uniform3fv(L.u0,f.up); gl.uniform3fv(L.l0,f.l); gl.uniform2fv(L.size,f.size); gl.uniform2f(L.rot,Math.cos(d.rot),Math.sin(d.rot)); gl.uniform1f(L.op,d.op); gl.uniform1f(L.sel,sel?Math.min(base.h/zoom/170,f.size[0]*.06):0); gl.uniform1f(L.copies,f.copies); gl.uniform1i(L.lim,f.limb); if(A){gl.uniform4fv(L['Ax[0]'],A.flatMap(v=>v.slice(0,4))); gl.uniform3fv(L['Ex[0]'],A.flatMap(v=>v.slice(4,7)))}
+    gl.drawArrays(gl.TRIANGLES,0,3)}
+  const near=(t,d)=>{const f=frame(d), r=Math.hypot(...f.size)/2; return t===INK.face?d.limb===0||d.limb<3&&d.P[1]+r>46&&Math.abs(d.P[0])-r<20:d.limb>0||d.P[1]-r<56};
+  function soak(){
+    INK.dirty=false; const S=INK.size;
+    for(const t of [INK.face,INK.body]){if(!t.M) continue; const L=INK.list.map((d,i)=>[d,i]).filter(([d])=>INK.pics.has(d.pic)&&(d.limb===0||BODY)&&near(t,d)); if(!L.length){t.any=false; t.old=null; continue}
+      if(!INK.prog){const q=INK.prog=gl.createProgram(); gl.attachShader(q,sh(gl.VERTEX_SHADER,IVS)); gl.attachShader(q,sh(gl.FRAGMENT_SHADER,IFS)); gl.linkProgram(q); if(!gl.getProgramParameter(q,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(q)); gl.useProgram(q); INK.un={}; ['p0','n0','u0','l0','size','rot','op','sel','copies','lim','Ax[0]','Ex[0]'].forEach(n=>INK.un[n]=gl.getUniformLocation(q,n)); ['P','N','I'].forEach((n,i)=>gl.uniform1i(gl.getUniformLocation(q,n),i)); INK.vao=gl.createVertexArray()}
+      if(!t.P) places(t); if(!t.tex){[t.tex,t.fb]=sheet(t,true); [t.rest,t.rb]=sheet(t,false)}
+      gl.useProgram(INK.prog); gl.bindVertexArray(INK.vao); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.viewport(0,0,S,S); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0,0,0,0);
+      // the ones that stay as they are, kept from the last time; then the one in hand
+      const now=L.find(([,i])=>i===INK.sel), rest=L.filter(x=>x!==now), key=JSON.stringify(rest.map(x=>x[0])); if(key!==t.old){t.old=key; gl.bindFramebuffer(gl.FRAMEBUFFER,t.rb); gl.clear(gl.COLOR_BUFFER_BIT); rest.forEach(([d])=>stamp(t,d,false))}
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER,t.rb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,t.fb); gl.blitFramebuffer(0,0,S,S,0,0,S,S,gl.COLOR_BUFFER_BIT,gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb); if(now) stamp(t,now[0],!INK.bare);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,t.tex); gl.generateMipmap(gl.TEXTURE_2D); gl.depthMask(true); t.any=true}}
+  const ink={
+    knows:id=>INK.pics.has(id), inside,
+    add(id,b){const t=gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE); INK.pics.set(id,{tex:t,w:b.width,h:b.height}); INK.face.old=INK.body.old=null; INK.dirty=need=true},
+    tattoos(L,sel){INK.list=L; INK.sel=sel; INK.dirty=need=true},
+    // the finished layer as the 2K20 file gets it, or nothing
+    layer(k){const t=INK[k]; INK.bare=true; soak(); INK.bare=false; INK.dirty=need=true; if(!t.any) return null; const n=INK.size**2*4, a=new Uint8Array(n); gl.bindFramebuffer(gl.FRAMEBUFFER,t.fb); gl.readPixels(0,0,INK.size,INK.size,gl.RGBA,gl.UNSIGNED_BYTE,a); gl.bindFramebuffer(gl.FRAMEBUFFER,null); let any=false; for(let i=0;i<n;i+=4){const q=a[i+3]; if(q){any=true; if(q<255){a[i]=Math.min(255,a[i]*255/q+.5); a[i+1]=Math.min(255,a[i+1]*255/q+.5); a[i+2]=Math.min(255,a[i+2]*255/q+.5)}}} return any?a:null},
+    // a finished layer on another view, for the small pictures
+    printed(k,a){const t=INK[k], S=INK.size, x=gl.createTexture(), q=new Uint8Array(a); for(let i=0;i<q.length;i+=4){const v=q[i+3]/255; q[i]*=v; q[i+1]*=v; q[i+2]*=v} gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,x); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,S,S,0,gl.RGBA,gl.UNSIGNED_BYTE,q); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); t.tex=x; t.any=true; INK.dirty=false; need=true}};
+  const T=new Map(); let t0=0, t1=0, far=0, held=null, off=[0,0];
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId); T.set(e.pointerId,[e.clientX,e.clientY]); idle=false; goal=null; vy=vp=0; t0=t1=performance.now(); far=T.size>1?99:0; held=!!on&&T.size===1&&on.hold(hit(e.clientX,e.clientY)); if(held){const a=spot(held); off=[e.clientX-a[0],e.clientY-a[1]]}};
+  cv.onpointermove=e=>{const o=T.get(e.pointerId); if(!o) return; const x=e.clientX,y=e.clientY,s=cv.clientHeight; far+=Math.hypot(x-o[0],y-o[1]); if(held&&T.size===1){T.set(e.pointerId,[x,y]); if(far>5){const h=hit(x-off[0],y-off[1]); if(h) on.move(h)} return} held=null; if(T.size===1){const a=(x-o[0])/s*3.4,b=(y-o[1])/s*2.6,now=performance.now(),d=Math.max(.008,(now-t0)/1000); t0=now; yaw+=a; pitch=Math.max(-1.3,Math.min(1.3,pitch+b)); vy=.6*vy+.4*a/d; vp=.6*vp+.4*b/d} else{const k=[...T.keys()].find(i=>i!==e.pointerId), z=T.get(k), D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]); zoom=Math.max(.6,Math.min(7,zoom*D([x,y],z)/Math.max(20,D(o,z)))); pan[0]+=(x-o[0])/s; pan[1]-=(y-o[1])/s} T.set(e.pointerId,[x,y]); need=true};
+  cv.onpointerup=cv.onpointercancel=e=>{T.delete(e.pointerId); if(performance.now()-t0>90) vy=vp=0; if(on){if(held&&far>5) on.drop(); else if(e.type==='pointerup'&&far<9&&performance.now()-t1<500){vy=vp=0; on.tap(hit(e.clientX,e.clientY))} held=null}};
   cv.onwheel=e=>{e.preventDefault(); idle=false; zoom=Math.max(.6,Math.min(7,zoom*Math.exp(-e.deltaY*.0012))); need=true};
   cv.onkeydown=e=>{const k={ArrowLeft:-.2,ArrowRight:.2}[e.key]; if(k){idle=false; goal=(goal??yaw)+k; need=true}};
   if(!still) requestAnimationFrame(draw);
   return {ready,
   // hair, facial hair, headband and painted skin in place of what is on the head now; nothing: the bare head again
-  async dress(b){const n=++turnNo, w=b&&load(b); if(w) await w.ready; if(!alive||n!==turnNo){w&&w.drop(); return} const old=worn; worn=w||null; M=w?[...own.M,...w.M]:own.M; need=true; if(old) old.drop()},
+  async dress(b){const n=++turnNo, w=b&&load(b); if(w) await w.ready; if(!alive||n!==turnNo){w&&w.drop(); return} const old=worn; worn=w||null; M=w?[...own.M,...w.M]:own.M; dye.hair=dye.beard=null; need=true; if(old) old.drop()},
   at(a,w,h){yaw=a; pitch=.03; cv.width=w; cv.height=h; paint(w,h)}, turn(a){idle=false; vy=vp=0; pitch=.02; const k=Math.round((yaw-a)/(2*Math.PI)); goal=a+k*2*Math.PI; need=true}, calm(){if(idle) this.turn(-.45)},
+  // what is under this place of the screen
+  // the skin nearest to a place of the view, looked for along its line and then a little above and below
+  nearest(x,y){const b=cv.getBoundingClientRect(); for(const dy of [0,.05,-.05,.1,-.1,.17,-.17]) {const at=u=>hit(b.left+b.width*u,b.top+b.height*(y+dy)), L=[]; for(let u=.02;u<.99;u+=.03) if(at(u)) L.push(u); if(!L.length) continue; const n=L.reduce((m,u)=>Math.abs(u-x)<Math.abs(m-x)?u:m,9), run=[n]; for(const s of [-1,1]) for(let i=L.indexOf(n)+s;L[i]!==undefined&&Math.abs(L[i]-L[i-s])<.04;i+=s) run.push(L[i]); const m=(Math.min(...run)+Math.max(...run))/2; return at(base===HEAD?n:m)||at(n)} return null},
+  // a colour for hair or beard at once, until the engine has made it
+  colour(part,c){const m=M.find(m=>m.part===part), l=m&&worn.LUM[m.map]; dye[part]=c&&l?{c:[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),m:l()}:null; need=true},
+  async body(b){const w=load(b); await w.ready; if(!alive) return w.drop(); BODY=w; INK.body.M=w.M; INK.dirty=true; need=true}, glow(x){glow=x; need=true},
+  focus(k){const a=BODY&&{1:[1,5],2:[2,6],3:[3],4:[4]}[k]; vy=vp=0; goal=null; idle=false; zoom=1; pan=[0,0]; pitch=.02; need=true; if(!a){if(base!==HEAD){base=HEAD; yaw=-.45} return} const A=BODY.H.axes[k], p=A[0], q=A[A.length-1], l=Math.hypot(...[0,1,2].map(i=>q[i]-p[i])), d=[0,1,2].map(i=>(q[i]-p[i])/l); base={c:[0,1,2].map(i=>(p[i]+q[i])/2-d[i]*l*(k<3?.075:.03)),h:l*(k<3?1.56:1.34),d:210,Z:upright(d),show:a}; yaw=(k%2?-1:1)*(k<3?1.9:1)},
+  skin(t,b){const m=t==='face'?own.M.find(m=>m.kind==='skin'):BODY&&BODY.M[0]; if(!m) return; const o=m.TX[m.map]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,o); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,b); gl.generateMipmap(gl.TEXTURE_2D); need=true},
+  image:t=>t==='face'?own.image(own.M.find(m=>m.kind==='skin').map):BODY&&BODY.image(BODY.M[0].map),
+  ...ink,
   banded:()=>M.some(m=>m.kind==='band'), wear(on){band=on; need=true}, end(){alive=false; const x=gl.getExtension('WEBGL_lose_context'); x&&x.loseContext()}}}
 
 async function studio(r){
-  if(!r.h||live(r)||D) return; const d=D={r,G:null,tab:'hair',shown:null,cache:new Map(),good:null,first:lookOf(r)};
-  dlg.className='full'; dlg.innerHTML='<div class="sheet studio"><header><h2 class="path">'+esc(r.name)+'.IFF</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="stage3"><div id="stage3d"></div><div class="over"><button data-act="turn" data-id="0">Front</button><button data-act="turn" data-id="1.5708">Side</button><button data-act="turn" data-id="3.1416">Back</button><button data-act="wear" id="wear" aria-pressed="false" hidden>Headband</button></div><p class="say" id="say" role="status"></p></div><div class="tools"><div class="parts" role="tablist" id="parts"></div><div id="tray"></div></div><div class="foot" id="make"></div></div>';
-  if(!dlg.open) dlg.showModal(); tools(); foot();
-  try{d.model=await get('head',r.k+':model'); const l=await get('head',r.k+':look'); if(!d.model) throw Error('This head is gone. Scan the photo again.'); if(D!==d) return; if(l) d.cache.set(l.key,l.buf); d.shown=BARE; d.good={pick:{},light:{...LIGHT}}; await mount(d); if(D!==d) return; place()}catch(e){if(D===d){toast(e.message); dlg.close()}}}
+  if(!r.h||live(r)||D) return; fit(r); const d=D={r,G:null,tab:'hair',who:'hair',limb:1,pane:'pick',sel:-1,body:null,wantBody:r.tats.some(t=>t.limb),shown:null,cache:new Map(),good:null,first:lookOf(r)};
+  dlg.className='full'; dlg.innerHTML='<div class="sheet studio"><header><h2 class="path">'+esc(r.name)+'.IFF</h2><button class="x" data-act="close" aria-label="Close">×</button></header><div class="stage3"><div id="stage3d"></div><div class="over" id="over"></div><p class="say" id="say" role="status"></p></div><div class="tools"><div class="parts" role="tablist" id="parts"></div><div id="tray"></div></div><div class="foot" id="make"></div></div>';
+  if(!dlg.open) dlg.showModal(); over(); tools(); foot();
+  try{d.model=await get('head',r.k+':model'); const l=await get('head',r.k+':look'), b=await get('head',r.k+':body'); if(b&&b.h===r.h) d.body=b.buf; if(!d.model) throw Error('This head is gone. Scan the photo again.'); if(D!==d) return; if(l) d.cache.set(l.key,l.buf); d.shown=BARE; d.good=wish({pick:{},light:LIGHT,dye:{},shade:{}}); await mount(d); if(D!==d) return; place()}catch(e){if(D===d){toast(e.message); dlg.close()}}}
 async function mount(d){                        // also after the phone took the 3D memory away
-  const c=document.createElement('canvas'), had=d.G; c.tabIndex=0; c.setAttribute('aria-label','3D view of '+d.r.name+'. Drag to turn, pinch to zoom.'); $('#stage3d').replaceChildren(c); if(had) had.end(); d.G=viewer(c,d.model,false,S.band); c.addEventListener('pointerdown',()=>{d.touched=true; foot()},{once:true});
-  c.addEventListener('webglcontextlost',()=>{if(D===d&&d.G&&c.isConnected){d.lost=true; if(!document.hidden) setTimeout(()=>again3d(d),400)}}); await d.G.ready; const b=d.shown!==BARE&&d.cache.get(d.shown); if(b) await d.G.dress(b); else d.shown=BARE; band()}
+  const c=document.createElement('canvas'), had=d.G; c.tabIndex=0; c.setAttribute('aria-label','3D view of '+d.r.name+'. Drag to turn, pinch to zoom.'); $('#stage3d').replaceChildren(c); if(had) had.end(); d.G=viewer(c,d.model,false,S.band,touch); c.addEventListener('pointerdown',()=>{d.touched=true; foot()},{once:true});
+  c.addEventListener('webglcontextlost',()=>{if(D===d&&d.G&&c.isConnected){d.lost=true; if(!document.hidden) setTimeout(()=>again3d(d),400)}}); await d.G.ready; const b=d.shown!==BARE&&d.cache.get(d.shown); if(b) await d.G.dress(b); else d.shown=BARE; band(); d.G.glow(d.r.light.skin_light**2.2); if(d.r.skin.face){const q=await get('head',d.r.k+':skinface'); if(q) d.G.skin('face',await picOf(q))} if(d.body) await arms(d,d.body); else if(d.r.tats.length) await inked(d); if(D===d&&d.tab==='tattoo') d.G.focus(d.limb)}
 function again3d(d){if(D!==d||!d.lost) return; d.lost=false; mount(d).then(place).catch(e=>toast(e.message))}
 function band(){const w=$('#wear'); if(!w||!D.G) return; w.hidden=!D.G.banded(); w.setAttribute('aria-pressed',S.band)}
-async function show(d,key,buf){await d.G.dress(buf); if(D!==d) return; d.shown=key; d.good={pick:{...d.r.pick},light:{...d.r.light}}; band(); foot()}
+async function show(d,key,buf){await d.G.dress(buf); if(D!==d) return; d.shown=key; if(lookOf(d.r)===key) d.good=wish(d.r); band(); foot()}
 function place(){                                // the choice of now on the head: at once when it was made before, else by the engine
   const d=D, key=lookOf(d.r); keep(); if(key!==d.shown){const b=key===BARE?null:d.cache.get(key); if(b!==undefined){if(b){d.cache.delete(key); d.cache.set(key,b)} put('head',d.r.k+':look',b?{key,buf:b}:undefined).catch(()=>{}); show(d,key,b)}} foot(); work()}
+const LIMBS=[[0,'Head'],[1,'Left arm'],[2,'Right arm'],[3,'Left leg'],[4,'Right leg']], limbOf=t=>({5:1,6:2}[t.limb]||t.limb);
+function over(){if(!D) return; fill('#over',D.tab==='tattoo'?LIMBS.map(([k,n])=>'<button data-act="limb" data-id="'+k+'" aria-pressed="'+(D.limb===k)+'">'+n+'</button>').join(''):'<button data-act="turn" data-id="0">Front</button><button data-act="turn" data-id="1.5708">Side</button><button data-act="turn" data-id="3.1416">Back</button><button data-act="wear" id="wear" aria-pressed="false" hidden>Headband</button>'); if(D.tab!=='tattoo') band()}
+const SHADES=['#14110F','#33221A','#5A3A24','#8A5A34','#B5581F','#A9814C','#D9B36A','#E9DDBD','#8D8F93','#ECEAE4','#A3201C','#D65BA0','#6C3FB0','#2C5FD0','#1D9C96','#2F9E44'];
+const TABS=[...PARTS,'colour','tattoo'], TITLE={colour:'Color',tattoo:'Tattoo'};
 function tools(){
-  const r=D.r, f=D.tab;
-  $('#parts').innerHTML=[...PARTS,'light'].map(p=>{const set=p==='light'?Object.keys(LIGHT).some(k=>r.light[k]!==LIGHT[k]):!!r.pick[p]; return '<button role="tab" data-act="part" data-id="'+p+'" aria-selected="'+(p===f)+'"'+(set?' class="set"':'')+'>'+(NAME[p]||'Brightness')+'</button>'}).join('');
-  const t=$('#tray'); if(t.dataset.f===f&&f!=='light'){t.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===(r.pick[f]||''))); return}
-  t.dataset.f=f; if(f==='light'){const R=(k,l,a,b)=>'<label>'+l+'<input type="range" data-light="'+k+'" min="'+a+'" max="'+b+'" step=".05" value="'+r.light[k]+'"><output>'+Math.round(r.light[k]*100)+'%</output></label>'; t.innerHTML='<div class="sliders">'+R('hair_light','Hair',.2,1.8)+R('beard_light','Facial hair',.2,1.8)+R('skin_light','Skin',.6,1.4)+'</div>'; return}
+  const r=D.r, f=D.tab, set=p=>p==='colour'?!!(r.dye.hair||r.dye.beard)||Object.keys(LIGHT).some(k=>r.light[k]!==LIGHT[k]):p==='tattoo'?r.tats.length>0||!!(r.skin.face||r.skin.arms):!!r.pick[p];
+  $('#parts').innerHTML=TABS.map(p=>'<button role="tab" data-act="part" data-id="'+p+'" aria-selected="'+(p===f)+'"'+(set(p)?' class="set"':'')+'>'+(NAME[p]||TITLE[p])+'</button>').join('');
+  const on_=$('#parts [aria-selected=true]'), box=$('#parts'); if(on_.offsetLeft+on_.offsetWidth>box.scrollLeft+box.clientWidth||on_.offsetLeft<box.scrollLeft) box.scrollLeft=on_.offsetLeft-40; const t=$('#tray'); if(t.dataset.f===f&&PARTS.includes(f)){t.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===(r.pick[f]||''))); return}
+  t.dataset.f=f; if(f==='colour') return colours(t,r); if(f==='tattoo') return tattoo(t,r);
   const L=IX.items.filter(x=>x.p[f]), fresh_=Date.now()/864e5-14, T=(id,l,h)=>'<button class="tile" data-act="take" data-id="'+id+'" aria-label="'+l+'" aria-pressed="'+((r.pick[f]||'')===id)+'"><span class="th">'+h+'</span></button>';
   t.innerHTML='<div class="strip">'+(f==='hair'?T('','No hair','No hair'):T('','From the photo','From photo')+T('-','None','None'))+L.map((x,i)=>T(x.id,NAME[f]+' '+(i+1),face(x.id,f)+(x.at>fresh_?'<span class="new">New</span>':''))).join('')+'</div>'; const on=$('.tile[aria-pressed=true]',t); if(on) on.parentNode.scrollLeft=on.offsetLeft-160; pics()}
+const range=(k,l,a,b,v,step,say)=>'<label>'+l+'<input type="range" '+k+' min="'+a+'" max="'+b+'" step="'+step+'" value="'+v+'"><output>'+say+'</output></label>', pct=v=>Math.round(v*100)+'%';
+function colours(t,r){
+  const w=D.who, keepAt=$('.dyes',t)&&$('.dyes',t).scrollLeft, c=r.dye[w]||'', own=c&&!SHADES.includes(c);
+  t.innerHTML='<div class="panel"><div class="seg">'+[['hair','Hair'],['beard','Facial hair'],['skin','Skin']].map(([k,n])=>'<button data-act="who" data-id="'+k+'" aria-pressed="'+(w===k)+'">'+n+'</button>').join('')+'</div>'+(w==='skin'?'<div class="sliders">'+range('data-light="skin_light"','Brightness',.6,1.4,r.light.skin_light,.05,pct(r.light.skin_light))+'</div><p class="small soft">For the face, the neck, the arms and the legs.</p>':
+   '<div class="dyes"><button data-act="dye" data-id="" class="word" aria-pressed="'+!c+'">Original</button><label class="any'+(own?' on':'')+'"'+(own?' style="background:'+c+'"':'')+' aria-label="Any color"><input type="color" id="anycolour" value="'+(c||'#b5581f')+'"></label>'+SHADES.map(h=>'<button data-act="dye" data-id="'+h+'" aria-label="Color '+h+'" aria-pressed="'+(c===h)+'" style="background:'+h+'"></button>').join('')+'</div><div class="sliders">'+(c?range('data-light="shade:'+w+'"','Brightness',.5,1.5,r.shade[w]||1,.05,pct(r.shade[w]||1)):range('data-light="'+w+'_light"','Brightness',.2,1.8,r.light[w+'_light'],.05,pct(r.light[w+'_light'])))+'</div>')+'</div>';
+  if(keepAt) $('.dyes',t)&&($('.dyes',t).scrollLeft=keepAt)}
+
+/* ---------- tattoos: pictures on the skin of the face, the neck, the arms and the legs ---------- */
+const PICS=new Map();                                          // pictures that were opened before
+async function picOf(b){return createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
+async function inkPic(id){let p=PICS.get(id); if(p) return p; const d=DESIGN.find(d=>d.id===id); if(d) p=drawn(d); else{const b=await get('kv','pic:'+id); if(!b) return null; p=await picOf(b)} PICS.set(id,p); return p}
+const png=c=>new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(Error('This picture could not be kept.')),'image/png'));
+async function inked(d){for(const id of new Set(d.r.tats.map(t=>t.pic))) if(!d.G.knows(id)){const p=await inkPic(id); if(p&&D===d) d.G.add(id,p)} if(D===d) d.G.tattoos(d.r.tats,d.sel)}
+async function arms(d,buf){await d.G.body(buf); if(D!==d) return; d.body=buf; d.G.glow(d.r.light.skin_light**2.2); if(d.r.skin.arms){const b=await get('head',d.r.k+':skinarms'); if(b) d.G.skin('arms',await picOf(b))} await inked(d); if(D===d&&d.tab==='tattoo') d.G.focus(d.limb); foot()}
+// what a finger does on the 3D view while the tattoos are open
+const touch={
+  hold(h){const t=D&&D.tab==='tattoo'&&D.r.tats[D.sel]; return t&&h&&D.G.inside(t,h,.5)?t.P:null},
+  move(h){Object.assign(D.r.tats[D.sel],h); D.G.tattoos(D.r.tats,D.sel)}, drop(){keep(); foot()},
+  tap(h){if(!D||D.tab!=='tattoo') return; const L=D.r.tats, i=h?L.findLastIndex(t=>D.G.inside(t,h,0)):-1; if(i>=0) choose(i); else if(h&&D.sel>=0){touch.move(h); keep(); foot()} else if(!h) choose(-1)}};
+function choose(i){D.sel=i; D.pane=i<0?'pick':'edit'; D.G.tattoos(D.r.tats,i); tools(); foot()}
+const roomy=v=>Math.round(100*Math.log(v/.8)/Math.log(50)), size=v=>+(.8*50**(v/100)).toFixed(2);
+function tattoo(t,r){
+  const d=r.tats[D.sel], B=(a,l,x='')=>'<button class="btn" data-act="'+a+'"'+x+'>'+l+'</button>';
+  if(D.pane==='edit'&&d){t.innerHTML='<div class="panel"><div class="sliders">'+range('data-tat="size"','Size',0,100,roomy(d.size),1,d.size.toFixed(d.size<10?1:0)+' cm')+(d.wrap&&d.limb&&d.limb<5?'':range('data-tat="rot"','Turn',-180,180,Math.round(-d.rot*180/Math.PI),1,Math.round(-d.rot*180/Math.PI)+'°'))+range('data-tat="op"','Ink',.2,1,d.op,.05,pct(d.op))+'</div><div class="btns">'+(d.limb&&d.limb<5?B('wrap','All around',' aria-pressed="'+!!d.wrap+'"'):'')+(d.limb?B('across',d.limb===3||d.limb===4?'Other leg too':'Other arm too'):'')+B('away','Delete')+B('ready','Done')+'</div></div>'; return}
+  if(D.pane==='words'){t.innerHTML='<div class="panel"><input class="t" id="words" maxlength="24" placeholder="Name, number or word" aria-label="Words for the tattoo" autocomplete="off"><div class="seg">'+HAND.map((h,i)=>'<button data-act="hand" data-id="'+i+'" aria-pressed="'+((D.hand||0)===i)+'" style=\'font:'+h[0].replace(/\d+px/,'19px')+'\'>'+h[1]+'</button>').join('')+'</div><div class="btns">'+B('pane','Back',' data-id="pick"')+'<button class="btn main" data-act="write">Add words</button></div></div>'; const i=$('#words'); i.value=D.words||''; i.oninput=()=>D.words=i.value; i.focus(); return}
+  if(D.pane==='skin'){const row=(k,l)=>'<div class="skinrow"><b>'+l+'</b><span class="btns">'+B('skinsave','Save picture',' data-id="'+k+'"')+'<label class="btn">Load edited<input type="file" accept="image/*" data-file="skin:'+k+'"></label>'+(r.skin[k]?B('skinback','Undo',' data-id="'+k+'"'):'')+'</span></div>'; t.innerHTML='<div class="panel"><p class="small soft">Save a skin picture, draw on it in any photo editor, then load it back.</p>'+row('face','Face, neck')+row('arms','Arms, legs')+'<div class="btns">'+B('pane','Back',' data-id="pick"')+'</div></div>'; return}
+  const own=S.pics||[]; t.innerHTML='<div class="strip ink"><label class="tile"><span class="th word">Add picture<input type="file" accept="image/*" data-file="tattoo"></span></label><button class="tile" data-act="pane" data-id="words"><span class="th word">Write words</span></button><button class="tile" data-act="pane" data-id="skin"><span class="th word">Edit skin picture</span></button>'+own.map((id,i)=>'<span class="tile"><button class="th" data-act="ink" data-id="'+id+'" aria-label="Your picture '+(i+1)+'"><img alt="" data-ink="'+id+'"></button><button class="off" data-act="unpic" data-id="'+id+'" aria-label="Remove your picture '+(i+1)+'">×</button></span>').join('')+DESIGN.map((d,i)=>'<button class="tile" data-act="ink" data-id="'+d.id+'" aria-label="Tattoo '+(i+1)+'"><span class="th"><img alt="" data-ink="'+d.id+'"></span></button>').join('')+'</div>';
+  t.querySelectorAll('[data-ink]').forEach(async m=>{const p=await inkPic(m.dataset.ink); if(!p) return; const c=document.createElement('canvas'), k=150/Math.max(p.width,p.height); c.width=c.height=170; c.getContext('2d').drawImage(p,85-p.width*k/2,85-p.height*k/2,p.width*k,p.height*k); m.src=c.toDataURL()})}
+// on the skin in the middle of what is seen now
+async function inkOn(id){
+  const d=D; if(!d.G||!d.good) return; if(d.limb&&!d.body) return toast('One moment, the arms are still loading.'); if(d.r.tats.length>=40) return toast('40 tattoos are the most for one player.'); const p=await inkPic(id); if(!p||D!==d) return toast('This picture is gone.'); if(!d.G.knows(id)) d.G.add(id,p);
+  const h=d.G.nearest(.5,d.limb?d.limb>2?.62:.45:.76); if(!h) return toast('Turn the view so that skin is in the middle.'); const k=p.height/p.width, ring=(DESIGN.find(x=>x.id===id)||{}).w, lim=h.limb; let w=lim===0?5:lim>4?4:lim>2?11:9; if(k>1.5) w*=1.5/k; if(k<.5) w*=1.25;
+  d.r.tats.push({pic:id,...h,size:+(ring&&lim&&lim<5?ring/k:w).toFixed(2),rot:0,op:.95,wrap:!!ring}); keep(); d.touched=true; choose(d.r.tats.length-1)}
+async function addPic(c){const id=uid(); await put('kv','pic:'+id,await png(c)); PICS.set(id,c); S.pics=[id,...(S.pics||[])]; keep(); return id}
+function slide(t){const d=D&&D.r.tats[D.sel]; if(!d) return; const v=+t.value, k=t.dataset.tat; if(k==='size') d.size=size(v); else if(k==='rot') d.rot=-v*Math.PI/180; else d.op=v; t.nextElementSibling.textContent=k==='size'?d.size.toFixed(d.size<10?1:0)+' cm':k==='rot'?v+'°':pct(v); D.G.tattoos(D.r.tats,D.sel); clearTimeout(slide.t); slide.t=setTimeout(()=>{keep(); foot()},250)}
+async function fromPhone(what,f){
+  let b; try{b=await createImageBitmap(f)}catch(e){throw Error('This file is not a picture this tool can read.')}
+  if(what==='tattoo'){const q=cutout(b), id=await addPic(q.c); if(!D) return; if(!q.plain) toast('This picture has no plain background, so all of it is used. A PNG with a see-through background looks best.'); await inkOn(id); if(D&&D.pane==='pick'){$('#tray').dataset.f=''; tools()} return}
+  const k=what.slice(5), d=D; if(Math.abs(b.width/b.height-1)>.02) throw Error('Load the picture that was saved here. It must stay square.'); if(k==='arms'&&!d.body) throw Error('One moment, the arms are still loading.');
+  const c=document.createElement('canvas'); c.width=c.height=1024; const x=c.getContext('2d'); x.fillStyle='#C99A7C'; x.fillRect(0,0,1024,1024); x.imageSmoothingQuality='high'; x.drawImage(b,0,0,1024,1024); const p=await png(c); await put('head',d.r.k+':skin'+k,p); d.r.skin={...d.r.skin,[k]:uid()}; if(D!==d) return keep(); d.G.skin(k,await picOf(p)); tools(); place(); toast(k==='face'?'Your picture is on the face and the neck.':'Your picture is on the arms and the legs.')}
+async function rawSkin(r,k){const b=await get('head',r.k+':skin'+k); if(!b) throw Error('The edited skin picture is gone. Load it again.'); const m=await picOf(b), c=document.createElement('canvas'); c.width=c.height=1024; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(m,0,0); const d=x.getImageData(0,0,1024,1024).data, o=new Uint8Array(1024*1024*3); for(let i=0,j=0;i<d.length;i+=4){o[j++]=d[i]; o[j++]=d[i+1]; o[j++]=d[i+2]} return o}
+const TATTOO={
+  who(id){D.who=id; tools()}, dye(c){const r=D.r, w=D.who; if(w==='skin') return; r.dye={...r.dye,[w]:c||''}; r.shade={...r.shade,[w]:1}; D.G&&D.G.colour(w,c||null); tools(); place()},
+  limb(k){D.limb=+k; D.sel=-1; if(D.pane==='edit') D.pane='pick'; if(D.limb) D.wantBody=true; if(D.G){D.G.tattoos(D.r.tats,-1); D.G.focus(D.limb)} over(); tools(); foot(); return work()},
+  pane(id){D.pane=id; tools(); foot()}, hand(i){D.hand=+i; tools()}, ink:inkOn, ready(){choose(-1)},
+  async write(){const t=(D.words||'').trim(); if(!t) return toast('Type a name, a number or a word first.'); const c=words(t,D.hand||0); if(!c) return toast('These letters cannot be drawn on this phone.'); const id=await addPic(c); if(!D) return; D.words=''; D.pane='pick'; $('#tray').dataset.f=''; tools(); await inkOn(id)},
+  wrap(){const d=D.r.tats[D.sel], p=PICS.get(d.pic); d.wrap=!d.wrap; if(d.wrap&&p) d.rot=0; keep(); choose(D.sel)},
+  across(){const d=D.r.tats[D.sel], m={1:2,2:1,3:4,4:3,5:6,6:5}[d.limb], t={...d,limb:m,P:[-d.P[0],d.P[1],d.P[2]],N:[-d.N[0],d.N[1],d.N[2]],rot:-d.rot}; D.r.tats.push(t); keep(); D.limb=limbOf(t); D.G.focus(D.limb); over(); choose(D.r.tats.length-1)},
+  away(){D.r.tats.splice(D.sel,1); keep(); choose(-1)},
+  async unpic(id){const on=S.rows.find(r=>(r.tats||[]).some(t=>t.pic===id)); if(on) return toast('This picture is on '+on.name+'. Delete that tattoo first.'); S.pics=S.pics.filter(x=>x!==id); PICS.delete(id); await del('kv','pic:'+id); keep(); $('#tray').dataset.f=''; tools()},
+  async skinsave(k){const r=D.r; if(k==='arms'&&!D.body) return toast('One moment, the arms are still loading.'); const b=r.skin[k]?await get('head',r.k+':skin'+k):D.G.image(k), m=await picOf(b), c=document.createElement('canvas'); c.width=m.width; c.height=m.height; c.getContext('2d').drawImage(m,0,0); give(await png(c),r.name+(k==='face'?'_face.png':'_arms.png'))},
+  async skinback(k){const d=D; d.r.skin={...d.r.skin,[k]:null}; await del('head',d.r.k+':skin'+k); d.G.skin(k,await picOf(d.G.image(k))); tools(); place()}};
 function status(f,st){
   const r=D.r, kind=JOB&&JOB.kind, want=D.shown!==null&&lookOf(r)!==D.shown, pc=' '+Math.round(f*100)+'%', e=$('#say'); let t='';
-  if(!D.G) t='Opening the 3D view'; else if(kind==='scan') t=JOB.r.name+' is being scanned,'+pc+(want?'. The hair comes right after it':''); else if(want) t=kind==='build'?'The hair comes after the file is made':NOW&&BOOT.some(x=>x[0]===NOW.key)?'Loading the tools'+pc+', then the hair':NOW&&NOW.key==='get'&&NOW.part!=null&&NOW.part<1?'Loading the hair '+Math.round(NOW.part*100)+'%':'Placing the hair'; else if(kind==='warm') t='Loading the tools'+pc; else if(!D.touched) t='Drag to turn, pinch to zoom';
-  if(e.textContent!==t) e.textContent=t; e.hidden=!t; e.classList.toggle('on',!!t&&!/^Drag/.test(t));
+  if(!D.G) t='Opening the 3D view'; else if(kind==='scan') t=JOB.r.name+' is being scanned,'+pc+(want?'. The hair comes right after it':''); else if(want) t=kind==='build'?'The hair comes after the file is made':NOW&&BOOT.some(x=>x[0]===NOW.key)?'Loading the tools'+pc+', then the hair':NOW&&NOW.key==='get'&&NOW.part!=null&&NOW.part<1?'Loading the hair '+Math.round(NOW.part*100)+'%':'Placing the hair'; else if(D.tab==='tattoo'&&D.limb&&!D.body) t=NOW&&BOOT.some(x=>x[0]===NOW.key)?'Loading the tools'+pc+', then the arms':'Getting the arms ready'; else if(kind==='warm') t='Loading the tools'+pc; else if(D.tab==='tattoo') t=D.sel>=0?'Drag the tattoo, or tap where it should go':D.pane==='pick'&&!r.tats.length?'Choose a picture for a tattoo':''; else if(!D.touched) t='Drag to turn, pinch to zoom';
+  if(e.textContent!==t) e.textContent=t; e.hidden=!t; e.classList.toggle('on',!!t&&!/^(Drag|Choose)/.test(t));
 const m=r.make, on=m&&kind==='build'&&JOB.r===r; fill('#make',m?'<div class="making"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Making the file"><i id="mbar" style="transform:scaleX(0)"></i></div><div class="pair small soft"><span id="mst"></span><span><span id="mpc"></span><button class="link" style="padding:8px 0 8px 16px;margin:-8px 0" data-act="nomake">Stop</button></span></div></div>':'<button class="go" data-act="make">Download</button>');
   if(m){$('#mbar').style.transform='scaleX('+(on?f:0).toFixed(3)+')'; $('#mst').textContent=on?st:'Waiting'; $('#mpc').textContent=on?Math.round(f*100)+'%':''}}
-dlg.addEventListener('close',()=>{const d=D; D=null; dlg.className=''; dlg.innerHTML=''; draw(); if(d){if(d.G) d.G.end(); const b=d.shown===BARE?null:d.cache.get(d.shown), key=d.shown+S.band; if(d.model&&b!==undefined&&d.r.seen!==key) strip(d.model,b).then(t=>{d.r.thumb=t; d.r.seen=key; keep(); fresh()}).catch(()=>{})} work()});
+dlg.addEventListener('close',()=>{const d=D; D=null; const face=d&&d.G&&!d.lost&&d.r.tats.length?d.G.layer('face'):null; dlg.className=''; dlg.innerHTML=''; draw(); if(d){if(d.G) d.G.end(); const b=d.shown===BARE?null:d.cache.get(d.shown), key=d.shown+S.band+JSON.stringify([d.r.tats,d.r.skin.face]); if(d.model&&b!==undefined&&d.r.seen!==key) (async()=>{const q=d.r.skin.face&&await get('head',d.r.k+':skinface'), t=await strip(d.model,b,{ink:face,skin:q?await picOf(q):null}); d.r.thumb=t; d.r.seen=key; keep(); fresh()})().catch(()=>{})} work()});
 
 /* ---------- what the buttons do ---------- */
 const sure=(b,t)=>{if(b.dataset.sure==='1') return true; b.dataset.sure='1'; if(t) toast(t); else b.textContent='Tap again'; setTimeout(()=>{if(b.isConnected&&b.dataset.sure==='1'){b.dataset.sure=''; if(!t) draw()}},5000); return false};
@@ -434,18 +639,19 @@ empty(_,__,b){if(S.rows.some(r=>r.h)&&!sure(b)) return; [...S.rows].forEach(gone
 go(){A.queue(S.rows.filter(r=>r.at==='new'))}, scan(_,r){A.queue([r])},
 queue(L){const b=(S.rows.find(live)||{}).b||uid(); L.forEach(r=>{r.at='wait'; r.b=b; r.tries=0; r.error=r.detail=null; r.head=S.opts.head}); keep(); draw(); navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{}); return work()},
 stop(_,r){if(r.at==='run') halt(); else if(r.at==='wait') r.at=r.h?'done':'new'; keep(); draw()},
-part(id){D.tab=id; tools()}, take(id){if(!D.good) return; D.r.pick[D.tab]=id||null; D.G&&D.G.calm(); tools(); place()},
+part(id){const t=D.tab; D.tab=id; if((t==='tattoo')!==(id==='tattoo')){if(id==='tattoo') D.wantBody=true; else{D.sel=-1; D.pane='pick'} if(D.G){D.G.focus(id==='tattoo'?D.limb:0); D.G.tattoos(D.r.tats,D.sel)} over(); foot(); work()} tools()}, take(id){if(!D.good) return; D.r.pick[D.tab]=id||null; D.G&&D.G.calm(); tools(); place()},
 turn(a){D.G&&D.G.turn(+a); D.touched=true; foot()}, wear(){S.band=!S.band; D.G.wear(S.band); band(); keep()},
-make(){const r=D.r; if(!D.good) return; if(r.file&&r.file.key===fileOf(r)) return saveFile(r); r.make={key:fileOf(r),pick:{...r.pick},light:{...r.light},eyes:S.opts.eyes}; foot(); return work()},
-nomake(){const r=D.r, on=JOB&&JOB.kind==='build'&&JOB.r===r; if(on) halt(); else delete r.make; foot()},
-async oldsave(id){const j=OLD.find(j=>j.id===id), o=await get('out',id); if(!o) return toast('This file is gone.'); give(o.iff,j.name)}, async oldaway(id,_,b){if(!sure(b)) return; OLD=OLD.filter(j=>j.id!==id); await del('out',id); await put('kv','jobs',OLD); draw()},
+make(){const r=D.r; if(!D.good) return; if(r.file&&r.file.key===fileOf(r)) return saveFile(r); if(r.tats.some(t=>t.limb)&&!D.body) return toast('One moment, the arms are still loading.'); const x={}; if(r.tats.length){x.ink_face=D.G.layer('face'); x.ink_arms=D.body?D.G.layer('body'):null} MAKE.set(r.k,x); r.make={key:fileOf(r),pick:{...r.pick},light:toneOf(r),eyes:S.opts.eyes}; foot(); return work()},
+nomake(){const r=D.r, on=JOB&&JOB.kind==='build'&&JOB.r===r; if(on) halt(); else delete r.make; MAKE.delete(r.k); foot()},
+...TATTOO,
+async oldsave(id){const j=OLD.find(j=>j.id===id), o=await get('out',id); if(!o) return toast('This file is gone.'); give(o.iff,j.name+'.IFF')}, async oldaway(id,_,b){if(!sure(b)) return; OLD=OLD.filter(j=>j.id!==id); await del('out',id); await put('kv','jobs',OLD); draw()},
 async copy(){await navigator.clipboard.writeText($('#code').textContent); toast('Device code copied.')}, share(){return navigator.share({text:$('#code').textContent}).catch(()=>{})},
 async open(){const b=$('[data-act=open]'); b.disabled=true; try{await activate($('#key').value); gone=null; await start(); toast('Activated. Welcome!')}catch(e){$('#why').textContent=e.message} finally{b.disabled=false}}
 };
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]'); if(!b||b.disabled) return; const k=b.closest('[data-k]'), r=k&&S.rows.find(r=>r.k===k.dataset.k); try{await A[b.dataset.act](b.dataset.id,r,b)}catch(x){toast(x.message)}});
 document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('details.more')&&$('[data-opt]',e.target)){S.open=e.target.open; keep()}},true);
-document.addEventListener('input',e=>{const t=e.target; if(t.dataset.light) t.nextElementSibling.textContent=Math.round(t.value*100)+'%'; if(t.dataset.opt){S.opts[t.dataset.opt]=t.value; keep()} if(t.dataset.set==='name'){const r=S.rows.find(r=>r.k===t.closest('[data-k]').dataset.k); r.name=t.value.replace(/\.iff$/i,'').replace(/[^\w. ()+-]+/g,'_').slice(0,60); r.named=!!r.name; keep()}});
-document.addEventListener('change',e=>{const t=e.target; if(t.id==='files'){const L=[...t.files]; t.value=''; photos(L).catch(x=>toast(x.message))} if(t.dataset.light&&D&&D.good){D.r.light[t.dataset.light]=+t.value; tools(); place()} if(t.dataset.opt==='eyes') draw(); if(t.dataset.set==='name'){nameAll(); keep(); S.rows.forEach(r=>{const i=$('[data-k="'+r.k+'"] [data-set=name]'); if(i&&i.value!==r.name) i.value=r.name})}});
+document.addEventListener('input',e=>{const t=e.target; if(t.dataset.light){t.nextElementSibling.textContent=Math.round(t.value*100)+'%'; const k=t.dataset.light; if(D&&D.G&&k==='skin_light') D.G.glow(t.value**2.2); if(D&&D.G&&k.startsWith('shade:')) D.G.colour(k.slice(6),tint(D.r.dye[k.slice(6)],+t.value))} if(t.id==='anycolour'&&D&&D.G) D.G.colour(D.who,t.value); if(t.dataset.tat) slide(t); if(t.dataset.opt){S.opts[t.dataset.opt]=t.value; keep()} if(t.dataset.set==='name'){const r=S.rows.find(r=>r.k===t.closest('[data-k]').dataset.k); r.name=t.value.replace(/\.iff$/i,'').replace(/[^\w. ()+-]+/g,'_').slice(0,60); r.named=!!r.name; keep()}});
+document.addEventListener('change',e=>{const t=e.target; if(t.id==='files'){const L=[...t.files]; t.value=''; photos(L).catch(x=>toast(x.message))} if(t.dataset.light&&D&&D.good){const k=t.dataset.light; if(k.startsWith('shade:')) D.r.shade[k.slice(6)]=+t.value; else D.r.light[k]=+t.value; if(k==='skin_light') D.G.glow(t.value**2.2); tools(); place()} if(t.id==='anycolour'&&D) A.dye(t.value); if(t.dataset.file&&t.files[0]){const f=t.files[0], w=t.dataset.file; t.value=''; fromPhone(w,f).catch(x=>toast(x.message))} if(t.dataset.opt==='eyes') draw(); if(t.dataset.set==='name'){nameAll(); keep(); S.rows.forEach(r=>{const i=$('[data-k="'+r.k+'"] [data-set=name]'); if(i&&i.value!==r.name) i.value=r.name})}});
 addEventListener('beforeunload',e=>{if(JOB&&(JOB.kind==='scan'||JOB.kind==='build')) e.preventDefault()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden) return; if(JOB) awake(true); if(D&&D.lost) again3d(D); if(IX&&Date.now()-looked>6e5) look()});
 let looked=0; async function look(){looked=Date.now(); const had=IX?IX.items.length:0; try{await readIndex(LOCK); tidyCache().catch(()=>{}); if(had&&IX.items.length>had&&D){$('#tray').dataset.f=''; tools()}}catch(e){if(e.lock){IX=null; gate(e.message)}}}
@@ -459,8 +665,8 @@ async function gate(why){if(dlg.open) dlg.close(); $('#bottom').hidden=true; $('
 // what an earlier version of this page kept is taken over
 function renew(r){if(r.pick) return; r.at='new'; r.pick=Object.fromEntries(PARTS.map(p=>[p,r[p]||(p!=='hair'&&r.shaved?'-':null)])); r.light={...LIGHT}; [...PARTS,'bald','shaved'].forEach(k=>delete r[k])}
 async function start(){
-  await readIndex(LOCK); looked=Date.now(); tidyCache().catch(()=>{}); const u=await get('kv','ui'); if(u) S={...S,rows:u.rows||[],open:!!u.open,band:u.band!==false,opts:{head:(u.opts||{}).head||'',eyes:(u.opts||{}).eyes||''}}; TIME=await get('kv','time')||{};
-  const L=await get('kv','jobs')||[]; OLD=L.filter(j=>j.status==='done'); S.rows.forEach(renew);
+  await readIndex(LOCK); looked=Date.now(); tidyCache().catch(()=>{}); const u=await get('kv','ui'); if(u) S={...S,rows:u.rows||[],open:!!u.open,band:u.band!==false,pics:u.pics||[],opts:{head:(u.opts||{}).head||'',eyes:(u.opts||{}).eyes||''}}; TIME=await get('kv','time')||{};
+  const L=await get('kv','jobs')||[]; OLD=L.filter(j=>j.status==='done'); S.rows.forEach(r=>{renew(r); fit(r)});
   S.rows.forEach(r=>{delete r.make; if(r.at==='run'){r.small=true; r.at=r.tries>1?(r.h?'done':'fail'):'wait'; if(r.at!=='wait') r.error='The page was closed while this photo was scanned.'} PARTS.forEach(p=>{if(r.pick[p]&&r.pick[p]!=='-'&&!item(r.pick[p])) r.pick[p]=null})});
   await urls(); S.rows=S.rows.filter(r=>URLS[r.photo]||r.h); if(OLD.length<L.length){L.filter(j=>j.status!=='done').forEach(j=>forget(j.photo)); put('kv','jobs',OLD).catch(()=>{})} nameAll(); keep(); draw(); work()}
 setInterval(()=>{if(NOW) foot()},500);
