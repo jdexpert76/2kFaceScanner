@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1A1B1F">
 <meta name="robots" content="noindex">
-<title>2kFaceScanner</title>
+<title>2kFaceScanner By JdExpert</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23FF9440'/%3E%3Cpath d='M1 16h30M16 1v30M5 5c7 6 7 16 0 22M27 5c-7 6-7 16 0 22' fill='none' stroke='%231A1B1F' stroke-width='2'/%3E%3C/svg%3E">
 <style>
 :root{--page:#1A1B1F;--deep:#141518;--panel:#242529;--raise:#2E3238;--line:#434852;--ink:#F0F0F5;--soft:#ABAFB8;--ball:#FF9440;--good:#62DBA6;--bad:#FF9C9C;--cond:"Roboto Condensed","sans-serif-condensed","Arial Narrow",Roboto,sans-serif}
@@ -169,12 +169,18 @@ ol.heads{list-style:none;margin:0;padding:0}
 .strip .tile{position:relative;margin:0}
 .strip .th{width:78px;height:78px;margin:0;text-align:center}
 .new{position:absolute;left:5px;top:5px;background:var(--ball);color:var(--deep);font-size:11px;font-weight:700;border-radius:3px;padding:1px 5px}
-@media (min-height:720px){.strip{grid-template-rows:78px 78px} #tray{min-height:186px}}
+@media (min-height:720px){.strip{grid-template-rows:78px 78px} #tray{min-height:216px}}
 @media (min-width:600px) and (max-height:520px){.sheet.studio{display:grid;grid-template-columns:1fr 372px;grid-template-rows:auto 1fr auto}.studio .stage3{grid-column:1;grid-row:1/4}.studio header,.studio .tools,.studio .foot{grid-column:2}.studio .tools{overflow:auto}.strip{grid-template-rows:78px 78px}}
 .sliders{padding:10px 16px}
 .sliders label{display:grid;grid-template-columns:92px 1fr 40px;gap:12px;align-items:center;font-size:15px;min-height:44px}
 .sliders input{width:100%;accent-color:var(--ball);height:28px;margin:0}
 .sliders output{text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.howmany{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 16px 0;font-size:15px;color:var(--soft)}
+.howmany .link{padding:7px 0;font-weight:700}
+.howmany+.strip{padding-top:5px}
+.every{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:9px;padding:14px 16px 24px;overflow-y:auto;flex:1;align-content:start}
+.every .tile{position:relative;margin:0}
+.every .th{width:100%;height:auto;aspect-ratio:1;margin:0;text-align:center}
 .panel{padding:10px 16px;display:flex;flex-direction:column;gap:8px}
 .panel .sliders{padding:0}
 .panel .sliders label{min-height:38px;grid-template-columns:78px 1fr 48px}
@@ -206,11 +212,11 @@ ol.heads{list-style:none;margin:0;padding:0}
 <h1 id="title"></h1>
 <main id="main"></main>
 <footer id="foot" style="border-top-width:0"><div id="bottom" hidden><div id="dock" class="dock" hidden></div><div id="run"></div></div></footer>
-<dialog id="dlg"></dialog>
+<dialog id="dlg"></dialog><dialog id="all" class="full" aria-label="All"></dialog>
 <div id="toast" class="toast" role="status" popover="manual" hidden></div>
 <script>
 'use strict';
-const CFG={"title": "2kFaceScanner", "contact": "https://m.me/jeremydiaz.linda.9", "owner": "BMGLhTeoklCVGiQ3Ry6fDXwpX8KHM30GnNanU560OPoIZViklz/tGMdYr5bv2qaZ30GN1MZKroYP56sQf7SfJB0=", "py": "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"};
+const CFG={"title": "2kFaceScanner By JdExpert", "contact": "https://m.me/jeremydiaz.linda.9", "owner": "BMGLhTeoklCVGiQ3Ry6fDXwpX8KHM30GnNanU560OPoIZViklz/tGMdYr5bv2qaZ30GN1MZKroYP56sQf7SfJB0=", "py": "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/"};
 const $=(q,e=document)=>e.querySelector(q), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MOST=10, PARTS=['hair','beard','goatee','moustache'], NAME={hair:'Hair',beard:'Beard',goatee:'Goatee',moustache:'Moustache'}, FACE=PARTS.slice(1), DEBUG=location.hash==='#details';
 let tt; function toast(t){const e=$('#toast'); e.textContent=t; e.hidden=false; if(e.showPopover){try{e.hidePopover()}catch(x){} try{e.showPopover()}catch(x){}} clearTimeout(tt); tt=setTimeout(()=>{e.hidden=true; try{e.hidePopover()}catch(x){}},4200)}
@@ -253,7 +259,8 @@ async function file(n,tell){                    // fetched once, kept locked on 
     try{r=await fetch(u)}catch(e){throw Error('The internet connection was lost. Try again.')} if(!r.ok) throw Error('A file could not be loaded ('+r.status+'). Try again later.');
     const q=[], rd=r.body.getReader(); let k=0; for(;;){const {done,value}=await rd.read(); if(done) break; q.push(value); k+=value.length; tell&&tell(k)} b=cat(...q); if(ch) ch.put(u,new Response(b)).catch(()=>{})}
   try{return await openFile(LOCK,n,b)}catch(e){ch&&ch.delete(u); throw Error('A file arrived damaged. Try again.')}}
-async function tidyCache(){if(!self.caches||!IX) return; const keep=new Set([...IX.core,...IX.items.flatMap(x=>[x.f,...Object.values(x.p)])].map(x=>x.n)), ch=await caches.open('cyberface-data'); for(const k of await ch.keys()) if(!keep.has(k.url.split('/').pop().replace('.bin',''))) ch.delete(k)}
+async function whole(f,tell){if(!f.more) return file(f.n,tell); const q=[]; let k=0; for(const n of [f.n,...f.more]){const b=await file(n,t=>tell&&tell(k+t)); q.push(b); k+=b.length} return cat(...q)}
+async function tidyCache(){if(!self.caches||!IX) return; const keep=new Set([...IX.core,...IX.items.flatMap(x=>[x.f,...(x.f.more||[]).map(n=>({n})),...Object.values(x.p)])].map(x=>x.n)), ch=await caches.open('cyberface-data'); for(const k of await ch.keys()) if(!keep.has(k.url.split('/').pop().replace('.bin',''))) ch.delete(k)}
 const PIC=new Map(); function picture(id,part){const x=item(id), p=x&&(x.p[part]||Object.values(x.p)[0]); if(!p) return Promise.resolve(''); if(!PIC.has(p.n)) PIC.set(p.n,file(p.n).then(b=>URL.createObjectURL(new Blob([b],{type:'image/jpeg'}))).catch(()=>{PIC.delete(p.n); return ''})); return PIC.get(p.n)}
 const seeing=new IntersectionObserver(L=>L.forEach(e=>{if(!e.isIntersecting) return; seeing.unobserve(e.target); picture(e.target.dataset.pic,e.target.dataset.part).then(u=>{if(u) e.target.src=u})}),{rootMargin:'300px'});
 const pics=()=>document.querySelectorAll('img[data-pic]:not([src])').forEach(i=>seeing.observe(i));
@@ -301,7 +308,7 @@ async function withHead(r,job,files){                          // the scanned he
   job.id=headId(r); if(ON===job.id) return; const b=await get('head',r.k+':state'); if(!b) throw Error('This head is gone. Scan the photo again.'); files.push(['state',new Uint8Array(await b.arrayBuffer())]); job.state='/cf_in/state'; if(r.skin.face){files.push(['skin_face',await rawSkin(r,'face')]); job.skin_face='/cf_in/skin_face'}}
 async function withHair(fn,r,p,l,more,files=[]){               // a call about a scanned head with hair on it
   const job={...more}, ids=[...new Set(PARTS.map(k=>p[k]).filter(v=>v&&v!=='-'))], path=id=>'/cf_in/'+id+'.zip', h=headId(r); await withHead(r,job,files);
-  for(const id of ids){const x=item(id); if(!x) throw Error('This hair is no longer offered. Choose another one.'); if(!THERE.includes(id)) files.push([id+'.zip',await file(x.f.n,k=>{if(NOW) NOW.part=k/x.f.s})])}
+  for(const id of ids){const x=item(id); if(!x) throw Error('This hair is no longer offered. Choose another one.'); if(!THERE.includes(id)) files.push([id+'.zip',await whole(x.f,k=>{if(NOW) NOW.part=k/x.f.s})])}
   NOW.part=null; enter(fn==='dress'?'dress':'paint'); const old=THERE.filter(id=>!ids.includes(id)).slice(0,-8); THERE=THERE.filter(id=>!old.includes(id)&&!ids.includes(id)); for(const k in l) if(k!=='skin_light'||l[k]!==1) job[k]=l[k];
   job.hair=p.hair?path(p.hair):null; job.parts=Object.fromEntries(FACE.map(k=>[k,p[k]&&p[k]!=='-'?path(p[k]):p[k]||null])); const g=python(fn,job,files,old.map(id=>id+'.zip')); g.then(()=>{ON=h; THERE.push(...ids)},()=>{ON=null}); return g}
 
@@ -569,7 +576,8 @@ function tools(){
   const on_=$('#parts [aria-selected=true]'), box=$('#parts'); if(on_.offsetLeft+on_.offsetWidth>box.scrollLeft+box.clientWidth||on_.offsetLeft<box.scrollLeft) box.scrollLeft=on_.offsetLeft-40; const t=$('#tray'); if(t.dataset.f===f&&PARTS.includes(f)){t.querySelectorAll('.tile').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===(r.pick[f]||''))); return}
   t.dataset.f=f; if(f==='colour') return colours(t,r); if(f==='tattoo') return tattoo(t,r);
   const L=IX.items.filter(x=>x.p[f]), fresh_=Date.now()/864e5-14, T=(id,l,h)=>'<button class="tile" data-act="take" data-id="'+id+'" aria-label="'+l+'" aria-pressed="'+((r.pick[f]||'')===id)+'"><span class="th">'+h+'</span></button>';
-  t.innerHTML='<div class="strip">'+(f==='hair'?T('','No hair','No hair'):T('','From the photo','From photo')+T('-','None','None'))+L.map((x,i)=>T(x.id,NAME[f]+' '+(i+1),face(x.id,f)+(x.at>fresh_?'<span class="new">New</span>':''))).join('')+'</div>'; const on=$('.tile[aria-pressed=true]',t); if(on) on.parentNode.scrollLeft=on.offsetLeft-160; pics()}
+  const all=(f==='hair'?T('','No hair','No hair'):T('','From the photo','From photo')+T('-','None','None'))+L.map((x,i)=>T(x.id,NAME[f]+' '+(i+1),face(x.id,f)+(x.at>fresh_?'<span class="new">New</span>':''))).join(''); D.all=all;
+  t.innerHTML='<div class="howmany"><span>'+L.length+(f==='hair'?' hairstyle':' '+NAME[f].toLowerCase()+' style')+(L.length===1?'':'s')+'</span><button class="link" data-act="everyone">See all</button></div><div class="strip">'+all+'</div>'; const on=$('.tile[aria-pressed=true]',t); if(on) on.parentNode.scrollLeft=on.offsetLeft-160; pics()}
 const range=(k,l,a,b,v,step,say)=>'<label>'+l+'<input type="range" '+k+' min="'+a+'" max="'+b+'" step="'+step+'" value="'+v+'"><output>'+say+'</output></label>', pct=v=>Math.round(v*100)+'%';
 function colours(t,r){
   const w=D.who, keepAt=$('.dyes',t)&&$('.dyes',t).scrollLeft, c=r.dye[w]||'', own=c&&!SHADES.includes(c);
@@ -611,7 +619,9 @@ async function fromPhone(what,f){
   const k=what.slice(5), d=D; if(Math.abs(b.width/b.height-1)>.02) throw Error('Load the picture that was saved here. It must stay square.'); if(k==='arms'&&!d.body) throw Error('One moment, the arms are still loading.');
   const c=document.createElement('canvas'); c.width=c.height=1024; const x=c.getContext('2d'); x.fillStyle='#C99A7C'; x.fillRect(0,0,1024,1024); x.imageSmoothingQuality='high'; x.drawImage(b,0,0,1024,1024); const p=await png(c); await put('head',d.r.k+':skin'+k,p); d.r.skin={...d.r.skin,[k]:uid()}; if(D!==d) return keep(); d.G.skin(k,await picOf(p)); tools(); place(); toast(k==='face'?'Your picture is on the face and the neck.':'Your picture is on the arms and the legs.')}
 async function rawSkin(r,k){const b=await get('head',r.k+':skin'+k); if(!b) throw Error('The edited skin picture is gone. Load it again.'); const m=await picOf(b), c=document.createElement('canvas'); c.width=c.height=1024; const x=c.getContext('2d',{willReadFrequently:true}); x.drawImage(m,0,0); const d=x.getImageData(0,0,1024,1024).data, o=new Uint8Array(1024*1024*3); for(let i=0,j=0;i<d.length;i+=4){o[j++]=d[i]; o[j++]=d[i+1]; o[j++]=d[i+2]} return o}
+const everyone=$('#all'); everyone.addEventListener('close',()=>everyone.innerHTML='');
 const TATTOO={
+  everyone(){tools(); $('#tray').dataset.f=''; tools(); everyone.innerHTML='<div class="sheet"><header><h2>'+NAME[D.tab]+'</h2><button class="x" data-act="shut" aria-label="Close">×</button></header><div class="every">'+D.all+'</div></div>'; everyone.showModal(); pics(); const on=$('.tile[aria-pressed=true]',everyone); if(on) on.scrollIntoView({block:'center'})}, shut(){everyone.close()},
   who(id){D.who=id; tools()}, dye(c){const r=D.r, w=D.who; if(w==='skin') return; r.dye={...r.dye,[w]:c||''}; r.shade={...r.shade,[w]:1}; D.G&&D.G.colour(w,c||null); tools(); place()},
   limb(k){D.limb=+k; D.sel=-1; if(D.pane==='edit') D.pane='pick'; if(D.limb) D.wantBody=true; if(D.G){D.G.tattoos(D.r.tats,-1); D.G.focus(D.limb)} over(); tools(); foot(); return work()},
   pane(id){D.pane=id; tools(); foot()}, hand(i){D.hand=+i; tools()}, ink:inkOn, ready(){choose(-1)},
@@ -628,7 +638,7 @@ function status(f,st){
   if(e.textContent!==t) e.textContent=t; e.hidden=!t; e.classList.toggle('on',!!t&&!/^(Drag|Choose)/.test(t));
 const m=r.make, on=m&&kind==='build'&&JOB.r===r; fill('#make',m?'<div class="making"><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Making the file"><i id="mbar" style="transform:scaleX(0)"></i></div><div class="pair small soft"><span id="mst"></span><span><span id="mpc"></span><button class="link" style="padding:8px 0 8px 16px;margin:-8px 0" data-act="nomake">Stop</button></span></div></div>':'<button class="go" data-act="make">Download</button>');
   if(m){$('#mbar').style.transform='scaleX('+(on?f:0).toFixed(3)+')'; $('#mst').textContent=on?st:'Waiting'; $('#mpc').textContent=on?Math.round(f*100)+'%':''}}
-dlg.addEventListener('close',()=>{const d=D; D=null; const face=d&&d.G&&!d.lost&&d.r.tats.length?d.G.layer('face'):null; dlg.className=''; dlg.innerHTML=''; draw(); if(d){if(d.G) d.G.end(); const b=d.shown===BARE?null:d.cache.get(d.shown), key=d.shown+S.band+JSON.stringify([d.r.tats,d.r.skin.face]); if(d.model&&b!==undefined&&d.r.seen!==key) (async()=>{const q=d.r.skin.face&&await get('head',d.r.k+':skinface'), t=await strip(d.model,b,{ink:face,skin:q?await picOf(q):null}); d.r.thumb=t; d.r.seen=key; keep(); fresh()})().catch(()=>{})} work()});
+dlg.addEventListener('close',()=>{const d=D; D=null; if(everyone.open) everyone.close(); const face=d&&d.G&&!d.lost&&d.r.tats.length?d.G.layer('face'):null; dlg.className=''; dlg.innerHTML=''; draw(); if(d){if(d.G) d.G.end(); const b=d.shown===BARE?null:d.cache.get(d.shown), key=d.shown+S.band+JSON.stringify([d.r.tats,d.r.skin.face]); if(d.model&&b!==undefined&&d.r.seen!==key) (async()=>{const q=d.r.skin.face&&await get('head',d.r.k+':skinface'), t=await strip(d.model,b,{ink:face,skin:q?await picOf(q):null}); d.r.thumb=t; d.r.seen=key; keep(); fresh()})().catch(()=>{})} work()});
 
 /* ---------- what the buttons do ---------- */
 const sure=(b,t)=>{if(b.dataset.sure==='1') return true; b.dataset.sure='1'; if(t) toast(t); else b.textContent='Tap again'; setTimeout(()=>{if(b.isConnected&&b.dataset.sure==='1'){b.dataset.sure=''; if(!t) draw()}},5000); return false};
@@ -639,7 +649,7 @@ empty(_,__,b){if(S.rows.some(r=>r.h)&&!sure(b)) return; [...S.rows].forEach(gone
 go(){A.queue(S.rows.filter(r=>r.at==='new'))}, scan(_,r){A.queue([r])},
 queue(L){const b=(S.rows.find(live)||{}).b||uid(); L.forEach(r=>{r.at='wait'; r.b=b; r.tries=0; r.error=r.detail=null; r.head=S.opts.head}); keep(); draw(); navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{}); return work()},
 stop(_,r){if(r.at==='run') halt(); else if(r.at==='wait') r.at=r.h?'done':'new'; keep(); draw()},
-part(id){const t=D.tab; D.tab=id; if((t==='tattoo')!==(id==='tattoo')){if(id==='tattoo') D.wantBody=true; else{D.sel=-1; D.pane='pick'} if(D.G){D.G.focus(id==='tattoo'?D.limb:0); D.G.tattoos(D.r.tats,D.sel)} over(); foot(); work()} tools()}, take(id){if(!D.good) return; D.r.pick[D.tab]=id||null; D.G&&D.G.calm(); tools(); place()},
+part(id){const t=D.tab; D.tab=id; if((t==='tattoo')!==(id==='tattoo')){if(id==='tattoo') D.wantBody=true; else{D.sel=-1; D.pane='pick'} if(D.G){D.G.focus(id==='tattoo'?D.limb:0); D.G.tattoos(D.r.tats,D.sel)} over(); foot(); work()} tools()}, take(id){if(everyone.open) everyone.close(); if(!D||!D.good) return; D.r.pick[D.tab]=id||null; D.G&&D.G.calm(); tools(); place()},
 turn(a){D.G&&D.G.turn(+a); D.touched=true; foot()}, wear(){S.band=!S.band; D.G.wear(S.band); band(); keep()},
 make(){const r=D.r; if(!D.good) return; if(r.file&&r.file.key===fileOf(r)) return saveFile(r); if(r.tats.some(t=>t.limb)&&!D.body) return toast('One moment, the arms are still loading.'); const x={}; if(r.tats.length){x.ink_face=D.G.layer('face'); x.ink_arms=D.body?D.G.layer('body'):null} MAKE.set(r.k,x); r.make={key:fileOf(r),pick:{...r.pick},light:toneOf(r),eyes:S.opts.eyes}; foot(); return work()},
 nomake(){const r=D.r, on=JOB&&JOB.kind==='build'&&JOB.r===r; if(on) halt(); else delete r.make; MAKE.delete(r.k); foot()},
@@ -653,8 +663,8 @@ document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('de
 document.addEventListener('input',e=>{const t=e.target; if(t.dataset.light){t.nextElementSibling.textContent=Math.round(t.value*100)+'%'; const k=t.dataset.light; if(D&&D.G&&k==='skin_light') D.G.glow(t.value**2.2); if(D&&D.G&&k.startsWith('shade:')) D.G.colour(k.slice(6),tint(D.r.dye[k.slice(6)],+t.value))} if(t.id==='anycolour'&&D&&D.G) D.G.colour(D.who,t.value); if(t.dataset.tat) slide(t); if(t.dataset.opt){S.opts[t.dataset.opt]=t.value; keep()} if(t.dataset.set==='name'){const r=S.rows.find(r=>r.k===t.closest('[data-k]').dataset.k); r.name=t.value.replace(/\.iff$/i,'').replace(/[^\w. ()+-]+/g,'_').slice(0,60); r.named=!!r.name; keep()}});
 document.addEventListener('change',e=>{const t=e.target; if(t.id==='files'){const L=[...t.files]; t.value=''; photos(L).catch(x=>toast(x.message))} if(t.dataset.light&&D&&D.good){const k=t.dataset.light; if(k.startsWith('shade:')) D.r.shade[k.slice(6)]=+t.value; else D.r.light[k]=+t.value; if(k==='skin_light') D.G.glow(t.value**2.2); tools(); place()} if(t.id==='anycolour'&&D) A.dye(t.value); if(t.dataset.file&&t.files[0]){const f=t.files[0], w=t.dataset.file; t.value=''; fromPhone(w,f).catch(x=>toast(x.message))} if(t.dataset.opt==='eyes') draw(); if(t.dataset.set==='name'){nameAll(); keep(); S.rows.forEach(r=>{const i=$('[data-k="'+r.k+'"] [data-set=name]'); if(i&&i.value!==r.name) i.value=r.name})}});
 addEventListener('beforeunload',e=>{if(JOB&&(JOB.kind==='scan'||JOB.kind==='build')) e.preventDefault()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden) return; if(JOB) awake(true); if(D&&D.lost) again3d(D); if(IX&&Date.now()-looked>6e5) look()});
-let looked=0; async function look(){looked=Date.now(); const had=IX?IX.items.length:0; try{await readIndex(LOCK); tidyCache().catch(()=>{}); if(had&&IX.items.length>had&&D){$('#tray').dataset.f=''; tools()}}catch(e){if(e.lock){IX=null; gate(e.message)}}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden) return; if(JOB) awake(true); if(D&&D.lost) again3d(D); if(IX&&Date.now()-looked>6e4) look()}); setInterval(()=>{if(IX&&!document.hidden&&navigator.onLine!==false&&Date.now()-looked>3e5) look()},6e4);
+let looked=0; async function look(){looked=Date.now(); const had=IX?IX.items.map(x=>x.id).join():''; try{await readIndex(LOCK); tidyCache().catch(()=>{}); if(had&&IX.items.map(x=>x.id).join()!==had&&D&&!everyone.open){$('#tray').dataset.f=''; tools()}}catch(e){if(e.lock){IX=null; gate(e.message)}}}
 
 /* ---------- activation ---------- */
 let gone=null;
